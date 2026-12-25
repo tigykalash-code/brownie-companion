@@ -14,8 +14,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.equine.Horse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,12 +55,12 @@ public final class BrownieCompanion implements ModInitializer {
     }
 
     private static void spawnForFirstJoin(ServerPlayer player) {
-        if (player.getTags().contains(FIRST_SPAWN_TAG)) {
+        if (player.entityTags().contains(FIRST_SPAWN_TAG)) {
             return;
         }
 
-        ServerLevel level = player.serverLevel();
-        Horse brownie = EntityType.HORSE.create(level, EntitySpawnReason.TRIGGERED);
+        ServerLevel level = (ServerLevel) player.level();
+        Horse brownie = EntityTypes.HORSE.create(level, EntitySpawnReason.TRIGGERED);
 
         if (brownie == null) {
             LOGGER.warn("Could not create Brownie's temporary prototype for {}", player.getGameProfile().name());
@@ -128,7 +128,7 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             Horse brownie = companion.get();
-            if (brownie.getTags().contains(STAY_TAG)) {
+            if (brownie.entityTags().contains(STAY_TAG)) {
                 brownie.getNavigation().stop();
                 continue;
             }
@@ -144,11 +144,12 @@ public final class BrownieCompanion implements ModInitializer {
 
     private static Optional<Horse> findCompanion(ServerPlayer player) {
         String ownerTag = ownerTag(player);
-        return player.serverLevel().getEntitiesOfClass(
+        ServerLevel level = (ServerLevel) player.level();
+        return level.getEntitiesOfClass(
                 Horse.class,
                 player.getBoundingBox().inflate(128.0D),
-                entity -> entity.getTags().contains(COMPANION_TAG)
-                        && entity.getTags().contains(ownerTag)
+                entity -> entity.entityTags().contains(COMPANION_TAG)
+                        && entity.entityTags().contains(ownerTag)
         ).stream().findFirst();
     }
 
