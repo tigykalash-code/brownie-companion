@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "brownie",
+  "version": "${version}",
+  "name": "Brownie Companion",
+  "description": "A friendly pony companion for Minecraft.",
+  "authors": ["tigykalash-code"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.brownie.companion.BrownieCompanion"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
