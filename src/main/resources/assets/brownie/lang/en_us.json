@@ -1,0 +1,7 @@
+{
+  "entity.brownie.companion": "Brownie",
+  "message.brownie.first_spawn": "Brownie appeared nearby! Use /brownie stay or /brownie follow.",
+  "message.brownie.not_found": "Brownie was not found nearby. Move closer and try again.",
+  "message.brownie.mode.follow": "Brownie is following you again.",
+  "message.brownie.mode.stay": "Brownie will stay here."
+}
