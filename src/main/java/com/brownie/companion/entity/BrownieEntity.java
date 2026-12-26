@@ -44,6 +44,12 @@ public final class BrownieEntity extends Horse {
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_GROOMING =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_WEATHER_REACTION =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+
+    public static final int WEATHER_CLEAR = 0;
+    public static final int WEATHER_RAIN = 1;
+    public static final int WEATHER_THUNDER = 2;
     private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -91,6 +97,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_FAVORITE_TREAT, 3);
         builder.define(DATA_CLEANLINESS, 100);
         builder.define(DATA_GROOMING, false);
+        builder.define(DATA_WEATHER_REACTION, WEATHER_CLEAR);
         builder.define(DATA_PLAYFUL, false);
     }
 
@@ -107,6 +114,15 @@ public final class BrownieEntity extends Horse {
             }
             if (this.groomingCooldownTicks > 0) {
                 this.groomingCooldownTicks--;
+            }
+            if (this.tickCount % 20 == 0) {
+                int weather = this.level().isRainingAt(this.blockPosition())
+                        ? (this.level().isThundering() ? WEATHER_THUNDER : WEATHER_RAIN)
+                        : WEATHER_CLEAR;
+                this.entityData.set(DATA_WEATHER_REACTION, weather);
+                if (weather == WEATHER_THUNDER && !this.isGrooming()) {
+                    this.setMood(MOOD_CURIOUS);
+                }
             }
             if (this.groomingTicks > 0 && --this.groomingTicks == 0) {
                 this.entityData.set(DATA_GROOMING, false);
@@ -350,6 +366,11 @@ public final class BrownieEntity extends Horse {
 
     public boolean isGrooming() {
         return this.entityData.get(DATA_GROOMING);
+    }
+
+    /** 0 clear, 1 rain/snow precipitation, 2 thunderstorm. */
+    public int getWeatherReaction() {
+        return this.entityData.get(DATA_WEATHER_REACTION);
     }
 
     /** Starts a short grooming reaction and a brief anti-spam cooldown. */

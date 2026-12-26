@@ -72,5 +72,7 @@
   "message.brownie.groomed": "You gently brush Brownie. Cleanliness: %1$s/100. Your bond has grown a little.",
   "message.brownie.clean.max": "Brownie is already clean and well-groomed!",
   "menu.brownie.habit.grooming": "Brownie is enjoying being brushed",
-  "message.brownie.grooming.wait": "Give Brownie a moment before brushing again."
+  "message.brownie.grooming.wait": "Give Brownie a moment before brushing again.",
+  "menu.brownie.habit.rain": "Brownie is waiting out the rain",
+  "menu.brownie.habit.thunder": "Brownie is alert during the thunderstorm"
 }

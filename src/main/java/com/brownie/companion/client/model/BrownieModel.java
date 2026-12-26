@@ -258,5 +258,19 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
             this.backLeftLeg.xRot = -0.025F;
             this.backRightLeg.xRot = -0.025F;
         }
+
+        // Weather-specific body language: Brownie tucks in during rain and
+        // becomes visibly more alert when thunder rolls nearby.
+        if (state.weatherReaction == 1 && !state.grooming) {
+            this.head.xRot += 0.12F + Mth.sin(idle * 0.12F) * 0.025F;
+            this.tail.xRot += 0.08F;
+            this.tail.yRot *= 0.55F;
+        } else if (state.weatherReaction == 2 && !state.grooming) {
+            float startled = Mth.sin(idle * 0.32F);
+            this.head.xRot -= 0.08F + Math.max(0.0F, startled) * 0.04F;
+            this.head.zRot += Mth.sin(idle * 0.22F) * 0.035F;
+            this.tail.xRot += 0.14F;
+            this.tail.yRot += Mth.sin(idle * 0.16F) * 0.045F;
+        }
     }
 }

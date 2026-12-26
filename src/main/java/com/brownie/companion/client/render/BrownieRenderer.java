@@ -30,6 +30,7 @@ public final class BrownieRenderer extends MobRenderer<BrownieEntity, BrownieRen
         state.mood = entity.getMood();
         state.playful = entity.isPlayful();
         state.grooming = entity.isGrooming();
+        state.weatherReaction = entity.getWeatherReaction();
     }
 
     @Override
