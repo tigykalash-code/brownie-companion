@@ -23,6 +23,62 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
             {0, 128}, {64, 128}, {128, 128}, {192, 128}
     };
 
+    // Each cuboid receives its own non-overlapping UV island inside its material tile.
+    private static final java.util.Map<String, int[]> PART_UV = java.util.Map.ofEntries(
+            Map.entry("body_00", new int[]{0, 0}),
+            Map.entry("shoulders_01", new int[]{34, 11}),
+            Map.entry("chest_patch_02", new int[]{13, 0}),
+            Map.entry("leg_03", new int[]{54, 0}),
+            Map.entry("cream_sock_04", new int[]{0, 5}),
+            Map.entry("hoof_05", new int[]{0, 0}),
+            Map.entry("leg_06", new int[]{53, 11}),
+            Map.entry("cream_sock_07", new int[]{24, 0}),
+            Map.entry("hoof_08", new int[]{11, 0}),
+            Map.entry("leg_09", new int[]{31, 22}),
+            Map.entry("cream_sock_10", new int[]{34, 0}),
+            Map.entry("hoof_11", new int[]{22, 0}),
+            Map.entry("leg_12", new int[]{17, 24}),
+            Map.entry("cream_sock_13", new int[]{44, 0}),
+            Map.entry("hoof_14", new int[]{33, 0}),
+            Map.entry("neck_15", new int[]{0, 17}),
+            Map.entry("head_16", new int[]{34, 0}),
+            Map.entry("muzzle_17", new int[]{17, 17}),
+            Map.entry("muzzle_lighter_18", new int[]{0, 0}),
+            Map.entry("left_ear_19", new int[]{0, 28}),
+            Map.entry("right_ear_20", new int[]{8, 28}),
+            Map.entry("left_ear_inner_21", new int[]{54, 0}),
+            Map.entry("right_ear_inner_22", new int[]{58, 0}),
+            Map.entry("eye_white_23", new int[]{0, 0}),
+            Map.entry("amber_iris_24", new int[]{0, 0}),
+            Map.entry("pupil_25", new int[]{0, 0}),
+            Map.entry("eye_glint_26", new int[]{10, 0}),
+            Map.entry("eye_white_27", new int[]{5, 0}),
+            Map.entry("amber_iris_28", new int[]{4, 0}),
+            Map.entry("pupil_29", new int[]{4, 0}),
+            Map.entry("eye_glint_30", new int[]{13, 0}),
+            Map.entry("mane_cap_31", new int[]{0, 0}),
+            Map.entry("forelock_32", new int[]{29, 15}),
+            Map.entry("forelock_highlight_33", new int[]{0, 8}),
+            Map.entry("left_cheek_mane_34", new int[]{17, 10}),
+            Map.entry("right_cheek_mane_35", new int[]{0, 18}),
+            Map.entry("left_mane_tip_36", new int[]{30, 0}),
+            Map.entry("right_mane_tip_37", new int[]{15, 7}),
+            Map.entry("neck_mane_38", new int[]{40, 0}),
+            Map.entry("neck_mane_lower_39", new int[]{15, 0}),
+            Map.entry("tail_root_40", new int[]{23, 0}),
+            Map.entry("tail_mid_41", new int[]{0, 9}),
+            Map.entry("tail_tip_42", new int[]{0, 0}),
+            Map.entry("tail_upper_lock_43", new int[]{40, 8}),
+            Map.entry("ear_clip_44", new int[]{0, 0}),
+            Map.entry("tree_mark_45", new int[]{7, 0}),
+            Map.entry("tree_lower_46", new int[]{0, 0}),
+            Map.entry("tree_middle_47", new int[]{0, 5}),
+            Map.entry("tree_top_48", new int[]{12, 0}),
+            Map.entry("tree_star_49", new int[]{0, 0}),
+            Map.entry("red_baubles_50", new int[]{0, 0}),
+            Map.entry("red_baubles_51", new int[]{4, 0})
+    );
+
     private final ModelPart head;
     private final ModelPart frontLeftLeg;
     private final ModelPart frontRightLeg;
@@ -115,9 +171,13 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
 
     private static void addCube(PartDefinition parent, String name, int material,
                                 float x, float y, float z, float width, float height, float depth) {
-        int[][] uv = MATERIAL_UV;
+        int[] tile = MATERIAL_UV[material];
+        int[] offset = PART_UV.get(name);
+        if (offset == null) {
+            throw new IllegalStateException("Missing texture UV island for Brownie part: " + name);
+        }
         parent.addOrReplaceChild(name,
-                CubeListBuilder.create().texOffs(uv[material][0], uv[material][1])
+                CubeListBuilder.create().texOffs(tile[0] + offset[0], tile[1] + offset[1])
                         .addBox(x, y, z, width, height, depth),
                 PartPose.ZERO);
     }
