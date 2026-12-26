@@ -388,7 +388,9 @@ public final class BrownieCompanion implements ModInitializer {
 
             if (brownie.isNightTime()) {
                 brownie.setMood(BrownieEntity.MOOD_SLEEPY);
-            } else if (!brownie.isExploring() && brownie.tickCount % 200 == 0) {
+                brownie.setPlayful(false);
+            } else if (!brownie.isExploring() && !brownie.isObservingPlants()
+                    && brownie.tickCount % 200 == 0) {
                 if (distanceSquared < 36.0D) {
                     brownie.setMood(BrownieEntity.MOOD_HAPPY);
                 } else if (distanceSquared < 144.0D) {
@@ -402,27 +404,24 @@ public final class BrownieCompanion implements ModInitializer {
 
             if (brownie.isStaying()) {
                 brownie.stopExploration();
+                brownie.stopPlantObservation();
+                brownie.setPlayful(false);
                 continue;
             }
 
             double stopDistanceSquared = brownie.getBond() >= 75 ? 9.0D : 16.0D;
             double followSpeed = brownie.getBond() >= 50 ? 1.15D : 1.1D;
 
-            // At night Brownie prefers to rest beside the owner, but still catches up
-            // when the player has moved too far away.
-            if (brownie.isNightTime()) {
-                brownie.stopExploration();
-                if (distanceSquared > stopDistanceSquared) {
-                    brownie.getNavigation().moveTo(player, followSpeed);
-                } else {
-                    brownie.getNavigation().stop();
-                }
-                continue;
-            }
-
             if (brownie.isExploring() && brownie.tickExploration(player)) {
                 continue;
             }
+            if (brownie.tickPlantObservation(player)) {
+                continue;
+            }
+            if (brownie.tryObserveNearbyPlants(player)) {
+                continue;
+            }
+            brownie.tryStartPlayfulMoment(player);
 
             double lookRangeSquared = brownie.getBond() >= 50 ? 144.0D : 64.0D;
             if (distanceSquared < lookRangeSquared

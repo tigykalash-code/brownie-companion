@@ -13,6 +13,9 @@ import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.player.Player;
 import com.brownie.companion.menu.BrownieControlMenu;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -32,6 +35,8 @@ public final class BrownieEntity extends Horse {
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BOND =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int MOOD_CALM = 0;
     public static final int MOOD_CURIOUS = 1;
@@ -47,6 +52,11 @@ public final class BrownieEntity extends Horse {
     private int lastGreetingTick = -1200;
     private boolean exploring;
     private int explorationTicksLeft;
+    private BlockPos plantFocus;
+    private int plantInterestTicks;
+    private int nextPlantCheckTick;
+    private int playfulTicks;
+    private int nextPlayfulTick;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -67,6 +77,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_COAT_STYLE, 0);
         builder.define(DATA_MOOD, MOOD_CALM);
         builder.define(DATA_BOND, 0);
+        builder.define(DATA_PLAYFUL, false);
     }
 
     /**
@@ -76,6 +87,9 @@ public final class BrownieEntity extends Horse {
     @Override
     public void tick() {
         super.tick();
+        if (!this.level().isClientSide() && this.playfulTicks > 0 && --this.playfulTicks == 0) {
+            this.setPlayful(false);
+        }
         if (this.level().isClientSide() || this.tickCount % 600 != 0) {
             return;
         }
@@ -154,6 +168,8 @@ public final class BrownieEntity extends Horse {
         this.setNoAi(staying);
         if (staying) {
             this.stopExploration();
+            this.stopPlantObservation();
+            this.setPlayful(false);
             this.addTag(LEGACY_STAY_TAG);
         } else {
             this.removeTag(LEGACY_STAY_TAG);
@@ -226,6 +242,114 @@ public final class BrownieEntity extends Horse {
         this.exploring = false;
         this.explorationTicksLeft = 0;
         this.getNavigation().stop();
+    }
+
+    public boolean isObservingPlants() {
+        return this.plantFocus != null && this.plantInterestTicks > 0;
+    }
+
+    /** Briefly pauses to look at nearby flowers or grass. */
+    public boolean tryObserveNearbyPlants(Player owner) {
+        if (this.isStaying() || this.isNightTime() || this.isExploring()
+                || this.distanceToSqr(owner) > 64.0D
+                || this.tickCount < this.nextPlantCheckTick
+                || this.tickCount % 100 != 0
+                || this.getRandom().nextInt(3) != 0) {
+            return false;
+        }
+
+        BlockPos origin = this.blockPosition();
+        BlockPos closest = null;
+        int closestDistance = Integer.MAX_VALUE;
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    BlockPos candidate = origin.offset(dx, dy, dz);
+                    var state = this.level().getBlockState(candidate);
+                    boolean plant = state.is(BlockTags.FLOWERS)
+                            || state.is(Blocks.SHORT_GRASS)
+                            || state.is(Blocks.TALL_GRASS)
+                            || state.is(Blocks.FERN);
+                    if (!plant) {
+                        continue;
+                    }
+                    int distance = dx * dx + dz * dz + dy * dy * 3;
+                    if (distance < closestDistance) {
+                        closest = candidate;
+                        closestDistance = distance;
+                    }
+                }
+            }
+        }
+
+        if (closest == null) {
+            return false;
+        }
+
+        this.plantFocus = closest;
+        this.plantInterestTicks = 8;
+        this.nextPlantCheckTick = this.tickCount + 260;
+        this.setMood(MOOD_CURIOUS);
+        this.getLookControl().setLookAt(
+                closest.getX() + 0.5D, closest.getY() + 0.5D, closest.getZ() + 0.5D,
+                35.0F, 25.0F
+        );
+        return true;
+    }
+
+    /** Returns true while Brownie is focused on a plant for a few seconds. */
+    public boolean tickPlantObservation(Player owner) {
+        if (this.plantFocus == null) {
+            return false;
+        }
+        if (this.isStaying() || this.isNightTime()
+                || this.distanceToSqr(owner) > 100.0D
+                || --this.plantInterestTicks <= 0) {
+            this.stopPlantObservation();
+            return false;
+        }
+
+        this.getLookControl().setLookAt(
+                this.plantFocus.getX() + 0.5D,
+                this.plantFocus.getY() + 0.5D,
+                this.plantFocus.getZ() + 0.5D,
+                35.0F, 25.0F
+        );
+        return true;
+    }
+
+    public void stopPlantObservation() {
+        this.plantFocus = null;
+        this.plantInterestTicks = 0;
+    }
+
+    public boolean isPlayful() {
+        return this.entityData.get(DATA_PLAYFUL);
+    }
+
+    public void setPlayful(boolean playful) {
+        this.entityData.set(DATA_PLAYFUL, playful);
+        if (!playful) {
+            this.playfulTicks = 0;
+        }
+    }
+
+    /** Starts a short playful pose for a nearby owner once friendship is strong. */
+    public boolean tryStartPlayfulMoment(Player owner) {
+        if (this.isStaying() || this.isNightTime() || this.getBond() < 75
+                || !this.onGround() || this.distanceToSqr(owner) > 36.0D
+                || this.tickCount < this.nextPlayfulTick
+                || this.tickCount % 120 != 0
+                || this.getRandom().nextInt(4) != 0) {
+            return false;
+        }
+
+        this.nextPlayfulTick = this.tickCount + 260;
+        this.playfulTicks = 36;
+        this.setPlayful(true);
+        this.setMood(MOOD_HAPPY);
+        this.getLookControl().setLookAt(owner, 30.0F, 20.0F);
+        return true;
     }
 
     public int getCoatStyle() {
