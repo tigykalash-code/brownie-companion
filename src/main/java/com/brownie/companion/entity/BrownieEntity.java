@@ -565,7 +565,7 @@ public final class BrownieEntity extends Horse {
     /** Whether Brownie has a saved cozy resting place in the current dimension. */
     public boolean hasFavoriteRestSpot() {
         return this.favoriteRestSpot != null
-                && this.favoriteRestDimension.equals(this.level().dimension().location().toString());
+                && this.favoriteRestDimension.equals(this.level().dimension().toString());
     }
 
     public BlockPos getFavoriteRestSpot() {
@@ -590,7 +590,7 @@ public final class BrownieEntity extends Horse {
     private void rememberFavoriteRestSpot(Player owner) {
         BlockPos restedAt = this.dayRestStartPosition != null
                 ? this.dayRestStartPosition : this.blockPosition();
-        String dimension = this.level().dimension().location().toString();
+        String dimension = this.level().dimension().toString();
         int previousVisits = this.favoriteRestSpotVisits;
         boolean sameSpot = this.hasFavoriteRestSpot()
                 && Math.abs(restedAt.getY() - this.favoriteRestSpot.getY()) <= 2
@@ -834,7 +834,7 @@ public final class BrownieEntity extends Horse {
         this.favoriteRestSpotVisits = 0;
         if (input.getBooleanOr("BrownieHasFavoriteRestSpot", false)) {
             String savedDimension = input.getStringOr("BrownieFavoriteRestDimension", "");
-            if (savedDimension.equals(this.level().dimension().location().toString())) {
+            if (savedDimension.equals(this.level().dimension().toString())) {
                 this.favoriteRestSpot = new BlockPos(
                         input.getIntOr("BrownieFavoriteRestX", 0),
                         input.getIntOr("BrownieFavoriteRestY", 0),
