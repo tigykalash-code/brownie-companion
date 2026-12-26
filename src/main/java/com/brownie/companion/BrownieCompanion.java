@@ -85,13 +85,16 @@ public final class BrownieCompanion implements ModInitializer {
     }
 
     private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("brownie")
-                .then(Commands.literal("follow")
-                        .executes(context -> setStayMode(context.getSource(), false)))
-                .then(Commands.literal("stay")
-                        .executes(context -> setStayMode(context.getSource(), true)))
-                .then(Commands.literal("status")
-                        .executes(context -> showStatus(context.getSource())));
+        var brownieCommand = Commands.literal("brownie");
+
+        brownieCommand.then(Commands.literal("follow")
+                .executes(context -> setStayMode(context.getSource(), false)));
+        brownieCommand.then(Commands.literal("stay")
+                .executes(context -> setStayMode(context.getSource(), true)));
+        brownieCommand.then(Commands.literal("status")
+                .executes(context -> showStatus(context.getSource())));
+
+        dispatcher.register(brownieCommand);
     }
 
     private static int setStayMode(CommandSourceStack source, boolean stay) throws CommandSyntaxException {
