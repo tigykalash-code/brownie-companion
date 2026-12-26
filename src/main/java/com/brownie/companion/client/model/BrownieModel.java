@@ -82,6 +82,7 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
             Map.entry("red_baubles_51", new int[]{4, 0})
     );
 
+    private final ModelPart body;
     private final ModelPart head;
     private final ModelPart frontLeftLeg;
     private final ModelPart frontRightLeg;
@@ -91,6 +92,7 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
 
     public BrownieModel(ModelPart root) {
         super(root);
+        this.body = root.getChild("body");
         this.head = root.getChild("head");
         this.frontLeftLeg = root.getChild("front_left_leg");
         this.frontRightLeg = root.getChild("front_right_leg");
@@ -193,6 +195,8 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
         float swing = Mth.cos(phase) * 1.35F * walk;
         float idle = state.ageInTicks;
 
+        this.body.y = 0.0F;
+        this.body.xRot = 0.0F;
         this.frontLeftLeg.xRot = swing;
         this.backRightLeg.xRot = swing;
         this.frontRightLeg.xRot = -swing;
@@ -218,13 +222,28 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
                 this.tail.xRot -= 0.08F;
             }
             case BrownieEntity.MOOD_SLEEPY -> {
-                this.head.xRot += 0.18F + Mth.sin(idle * 0.045F) * 0.025F;
-                this.tail.yRot = Mth.sin(idle * 0.035F) * 0.045F;
-                this.tail.xRot += 0.035F;
+                this.head.xRot += 0.36F + Mth.sin(idle * 0.045F) * 0.025F;
+                this.frontLeftLeg.xRot = 0.22F;
+                this.frontRightLeg.xRot = 0.22F;
+                this.backLeftLeg.xRot = -0.08F;
+                this.backRightLeg.xRot = -0.08F;
+                this.body.y = 0.035F + Mth.sin(idle * 0.04F) * 0.018F;
+                this.tail.yRot = Mth.sin(idle * 0.035F) * 0.035F;
+                this.tail.xRot += 0.045F;
             }
             default -> {
                 // Calm: use the soft default breathing and tail-sway animation.
             }
+        }
+
+        if (state.playful) {
+            float bounce = Mth.sin(idle * 0.42F);
+            this.body.y = -0.10F + Math.max(0.0F, bounce) * 0.08F;
+            this.head.xRot -= 0.16F + bounce * 0.055F;
+            this.tail.yRot += Mth.sin(idle * 0.52F) * 0.22F;
+            this.tail.xRot -= 0.08F;
+            this.frontLeftLeg.xRot = -0.24F + bounce * 0.10F;
+            this.frontRightLeg.xRot = -0.24F - bounce * 0.10F;
         }
     }
 }

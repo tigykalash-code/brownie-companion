@@ -51,5 +51,7 @@
   "message.brownie.greeting.friend": "Brownie happily turns toward you — he missed you!",
   "menu.brownie.habit.exploring": "Habit: exploring nearby",
   "menu.brownie.habit.resting": "Habit: resting at night",
-  "menu.brownie.habit.nearby": "Habit: staying nearby"
+  "menu.brownie.habit.nearby": "Habit: staying nearby",
+  "menu.brownie.habit.plants": "Habit: looking at nearby plants",
+  "menu.brownie.habit.playful": "Habit: playful and cheerful"
 }

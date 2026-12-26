@@ -28,6 +28,7 @@ public final class BrownieRenderer extends MobRenderer<BrownieEntity, BrownieRen
         super.extractRenderState(entity, state, partialTicks);
         state.coatStyle = entity.getCoatStyle();
         state.mood = entity.getMood();
+        state.playful = entity.isPlayful();
     }
 
     @Override

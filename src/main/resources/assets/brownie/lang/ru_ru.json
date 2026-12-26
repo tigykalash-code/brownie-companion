@@ -51,5 +51,7 @@
   "message.brownie.greeting.friend": "Брауни радостно поворачивается к тебе — он скучал!",
   "menu.brownie.habit.exploring": "Привычка: осматривает окрестности",
   "menu.brownie.habit.resting": "Привычка: отдыхает ночью",
-  "menu.brownie.habit.nearby": "Привычка: держится рядом"
+  "menu.brownie.habit.nearby": "Привычка: держится рядом",
+  "menu.brownie.habit.plants": "Привычка: рассматривает цветы и траву",
+  "menu.brownie.habit.playful": "Привычка: играет и радуется"
 }

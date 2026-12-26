@@ -104,9 +104,13 @@ public final class BrownieControlMenu extends ChestMenu {
                         Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
         panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
         panel.setItem(25, named(
-                brownie.isExploring() ? Items.COMPASS
+                brownie.isPlayful() ? Items.SLIME_BALL
+                        : brownie.isObservingPlants() ? Items.POPPY
+                        : brownie.isExploring() ? Items.COMPASS
                         : brownie.isNightTime() ? Items.BED.white() : Items.POPPY,
-                brownie.isExploring() ? "menu.brownie.habit.exploring"
+                brownie.isPlayful() ? "menu.brownie.habit.playful"
+                        : brownie.isObservingPlants() ? "menu.brownie.habit.plants"
+                        : brownie.isExploring() ? "menu.brownie.habit.exploring"
                         : brownie.isNightTime() ? "menu.brownie.habit.resting" : "menu.brownie.habit.nearby"));
         panel.setItem(26, named(Items.STAINED_GLASS_PANE.lightGray(), "menu.brownie.panel_hint"));
     }
