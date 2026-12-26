@@ -63,6 +63,34 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_BOND, 0);
     }
 
+    /**
+     * Brownie's mood changes naturally over time. Night makes Brownie sleepy,
+     * while daytime encourages curiosity; stronger bonds make happy moods more common.
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide() || this.tickCount % 600 != 0) {
+            return;
+        }
+
+        long timeOfDay = Math.floorMod(this.level().getDayTime(), 24000L);
+        if (timeOfDay >= 13000L && timeOfDay < 23000L) {
+            this.setMood(MOOD_SLEEPY);
+            return;
+        }
+
+        int happyChance = this.getBond() >= 75 ? 35 : this.getBond() >= 50 ? 25 : 10;
+        int roll = this.getRandom().nextInt(100);
+        if (roll < happyChance) {
+            this.setMood(MOOD_HAPPY);
+        } else if (roll < 70) {
+            this.setMood(MOOD_CURIOUS);
+        } else {
+            this.setMood(MOOD_CALM);
+        }
+    }
+
     public void setOwner(UUID ownerUuid) {
         this.ownerUuid = ownerUuid;
     }
