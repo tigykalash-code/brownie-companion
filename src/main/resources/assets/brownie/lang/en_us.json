@@ -1,7 +1,7 @@
 {
   "entity.brownie.companion": "Brownie",
   "container.brownie.storage": "Brownie's Bag",
-  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the 9-slot bag, Shift+right-click to switch modes.",
+  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the bag, Shift+right-click to switch modes. Offer apples, carrots, wheat, sugar or golden carrots as treats.",
   "message.brownie.not_found": "Brownie was not found nearby. Move closer and try again.",
   "message.brownie.not_owner": "Brownie only responds to their owner.",
   "message.brownie.bag_too_far": "Move closer to Brownie to open the bag.",
@@ -18,5 +18,13 @@
   "message.brownie.mood.curious": "Brownie is curious and looking around.",
   "message.brownie.mood.happy": "Brownie is happy to see you!",
   "message.brownie.mood.sleepy": "Brownie looks a little sleepy.",
+  "message.brownie.feed": "Brownie enjoyed the treat! Bond: %1$s/100 — %2$s.",
+  "message.brownie.bond.levelup": "Your bond grew stronger! Bond: %1$s/100 — %2$s.",
+  "message.brownie.bond.current": "Brownie's bond: %1$s/100 — %2$s.",
+  "message.brownie.bond.max": "Brownie already trusts you completely.",
+  "message.brownie.bond.stage.0": "Acquaintance",
+  "message.brownie.bond.stage.1": "Pal",
+  "message.brownie.bond.stage.2": "Friend",
+  "message.brownie.bond.stage.3": "Best friend",
   "entity.brownie.brownie": "Brownie"
 }
