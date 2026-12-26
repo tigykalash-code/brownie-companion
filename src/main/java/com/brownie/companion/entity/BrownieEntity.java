@@ -85,6 +85,7 @@ public final class BrownieEntity extends Horse {
     public static final int TRICK_BOW = 1;
     public static final int TRICK_TWIRL = 2;
     public static final int TRICK_HOP = 3;
+    public static final int TRICK_NOD = 4;
 
     public static final int MOOD_CALM = 0;
     public static final int MOOD_CURIOUS = 1;
@@ -899,7 +900,7 @@ public final class BrownieEntity extends Horse {
     }
 
     public int getNextTrickType() {
-        int unlocked = this.getBond() >= 50 ? 3 : this.getBond() >= 25 ? 2 : 1;
+        int unlocked = this.getBond() >= 75 ? 4 : this.getBond() >= 50 ? 3 : this.getBond() >= 25 ? 2 : 1;
         return this.trickSequence % unlocked + 1;
     }
 
@@ -907,6 +908,7 @@ public final class BrownieEntity extends Horse {
         return switch (trick) {
             case TRICK_TWIRL -> "message.brownie.trick.name.twirl";
             case TRICK_HOP -> "message.brownie.trick.name.hop";
+            case TRICK_NOD -> "message.brownie.trick.name.nod";
             default -> "message.brownie.trick.name.bow";
         };
     }
@@ -928,7 +930,7 @@ public final class BrownieEntity extends Horse {
         }
 
         int trick = this.getNextTrickType();
-        int unlocked = this.getBond() >= 50 ? 3 : this.getBond() >= 25 ? 2 : 1;
+        int unlocked = this.getBond() >= 75 ? 4 : this.getBond() >= 50 ? 3 : this.getBond() >= 25 ? 2 : 1;
         this.trickSequence = trick % unlocked;
         this.entityData.set(DATA_TRICK, trick);
         this.entityData.set(DATA_PLAY_REQUEST, false);

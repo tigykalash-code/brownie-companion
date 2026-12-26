@@ -272,6 +272,14 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
                 this.backRightLeg.xRot = 0.14F;
                 this.tail.xRot -= 0.10F;
             }
+            case BrownieEntity.TRICK_NOD -> {
+                float nod = Mth.sin(idle * 0.42F);
+                this.head.xRot += 0.10F + Math.max(0.0F, nod) * 0.38F;
+                this.head.zRot += Mth.sin(idle * 0.21F) * 0.035F;
+                this.tail.yRot += nod * 0.12F;
+                this.frontLeftLeg.xRot = 0.04F;
+                this.frontRightLeg.xRot = 0.04F;
+            }
             default -> {
                 // No trick is currently being performed.
             }

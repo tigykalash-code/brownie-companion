@@ -43,7 +43,7 @@
   "menu.brownie.coat_value": "Coat: %1$s",
   "menu.brownie.state_home": "Staying here",
   "menu.brownie.state_follow": "Following you",
-  "menu.brownie.personality_value": "Personality: curious and friendly",
+  "menu.brownie.personality_value": "Personality: %1$s",
   "menu.brownie.bag_value": "Brownie's personal bag — 27 slots",
   "menu.brownie.panel_hint": "Status information",
   "message.brownie.feed_hint": "Hold an apple, carrot, wheat, sugar or golden carrot, then click the feed button.",
@@ -77,7 +77,7 @@
   "menu.brownie.habit.thunder": "Brownie is alert during the thunderstorm",
   "menu.brownie.habit.snow": "Brownie is watching the snowfall with curiosity",
   "menu.brownie.habit.shelter": "Brownie found shelter and is waiting out the weather",
-    "menu.brownie.habit.day_rest": "Brownie is taking a short daytime nap",
+  "menu.brownie.habit.day_rest": "Brownie is taking a short daytime nap",
   "menu.brownie.habit.favorite_spot": "Favorite rest spot: %1$s, %2$s, %3$s · visits: %4$s",
   "message.brownie.favorite_spot.discovered": "Brownie remembered this cozy spot! He may return here to rest sometimes.",
   "message.brownie.favorite_spot.current": "Brownie's favorite rest spot: %1$s, %2$s, %3$s. He has rested here %4$s time(s).",
@@ -92,7 +92,6 @@
   "message.brownie.personality.description.sleepy": "Brownie enjoys peace and quiet. He takes daytime rests more often and explores or plays less frequently.",
   "message.brownie.personality.description.cautious": "Brownie is careful and prefers staying close to his owner. He rarely wanders far and seldom starts energetic games.",
   "message.brownie.personality.description.affectionate": "Brownie is very attached to his owner. He stays closer, is more cheerful at greetings and enjoys quiet time nearby.",
-  "menu.brownie.personality_value": "Personality: %1$s",
   "message.brownie.habitat.name.forest": "Woodlands",
   "message.brownie.habitat.name.flowers": "Flower fields",
   "message.brownie.habitat.name.snowy": "Snowy places",
@@ -124,5 +123,7 @@
   "menu.brownie.habit.trick": "Brownie is showing a learned trick",
   "menu.brownie.habit.request": "Brownie is asking to play",
   "menu.brownie.history_value": "History: games %1$s · tricks %2$s · praises %3$s",
-  "message.brownie.history": "Your activities: completed fetch games — %1$s, tricks performed — %2$s, praises — %3$s."
+  "message.brownie.history": "Your activities: completed fetch games — %1$s, tricks performed — %2$s, praises — %3$s.",
+  "message.brownie.trick.name.nod": "Nod",
+  "message.brownie.trick.unlock.nod": "The Nod trick unlocks at 75 bond."
 }

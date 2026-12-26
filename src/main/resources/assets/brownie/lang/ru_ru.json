@@ -43,7 +43,7 @@
   "menu.brownie.coat_value": "Расцветка: %1$s",
   "menu.brownie.state_home": "Сейчас остаётся на месте",
   "menu.brownie.state_follow": "Сейчас следует за тобой",
-  "menu.brownie.personality_value": "Характер: любопытный и дружелюбный",
+  "menu.brownie.personality_value": "Характер: %1$s",
   "menu.brownie.bag_value": "Личная сумка Брауни — 27 слотов",
   "menu.brownie.panel_hint": "Информация отображается здесь",
   "message.brownie.feed_hint": "Возьми в руку яблоко, морковь, пшеницу, сахар или золотую морковь и нажми кнопку кормления.",
@@ -77,7 +77,7 @@
   "menu.brownie.habit.thunder": "Брауни тревожится из-за раскатов грома",
   "menu.brownie.habit.snow": "Брауни с интересом наблюдает за снегопадом",
   "menu.brownie.habit.shelter": "Брауни нашёл укрытие и пережидает непогоду",
-    "menu.brownie.habit.day_rest": "Брауни устроил короткий дневной отдых",
+  "menu.brownie.habit.day_rest": "Брауни устроил короткий дневной отдых",
   "menu.brownie.habit.favorite_spot": "Любимое место отдыха: %1$s, %2$s, %3$s · посещений: %4$s",
   "message.brownie.favorite_spot.discovered": "Брауни запомнил это уютное место! Иногда он будет возвращаться сюда, чтобы отдохнуть.",
   "message.brownie.favorite_spot.current": "Любимое место отдыха Брауни: %1$s, %2$s, %3$s. Здесь он отдыхал %4$s раз(а).",
@@ -92,7 +92,6 @@
   "message.brownie.personality.description.sleepy": "Брауни любит покой и передышки. Он чаще устраивает дневной отдых, реже отправляется исследовать окрестности и играть.",
   "message.brownie.personality.description.cautious": "Брауни осторожен и предпочитает держаться поближе к хозяину. Он редко уходит далеко и нечасто начинает шумные игры.",
   "message.brownie.personality.description.affectionate": "Брауни очень привязан к хозяину. Он держится ближе, чаще радуется встречам и любит спокойное время рядом.",
-  "menu.brownie.personality_value": "Характер: %1$s",
   "message.brownie.habitat.name.forest": "Лес",
   "message.brownie.habitat.name.flowers": "Цветочные поля",
   "message.brownie.habitat.name.snowy": "Снежные места",
@@ -124,5 +123,7 @@
   "menu.brownie.habit.trick": "Брауни показывает выученный трюк",
   "menu.brownie.habit.request": "Брауни просит поиграть с ним",
   "menu.brownie.history_value": "История: игр %1$s · трюков %2$s · похвал %3$s",
-  "message.brownie.history": "Ваши занятия: завершённых игр с мячиком — %1$s, выполненных трюков — %2$s, похвал — %3$s."
+  "message.brownie.history": "Ваши занятия: завершённых игр с мячиком — %1$s, выполненных трюков — %2$s, похвал — %3$s.",
+  "message.brownie.trick.name.nod": "Кивок",
+  "message.brownie.trick.unlock.nod": "Новый трюк «Кивок» открывается при привязанности 75."
 }
