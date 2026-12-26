@@ -1,7 +1,7 @@
 {
   "entity.brownie.companion": "Брауни",
   "container.brownie.storage": "Сумка Брауни",
-  "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ открывает его сумку на 9 слотов, Shift+ПКМ переключает режим.",
+  "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ открывает его сумку, Shift+ПКМ переключает режим. Угощай его яблоками, морковью, пшеницей, сахаром или золотой морковью.",
   "message.brownie.not_found": "Брауни не найден поблизости. Подойди ближе и попробуй снова.",
   "message.brownie.not_owner": "Брауни откликается только на своего хозяина.",
   "message.brownie.bag_too_far": "Подойди ближе к Брауни, чтобы открыть его сумку.",
@@ -18,5 +18,13 @@
   "message.brownie.mood.curious": "Брауни заинтересовался и осматривается.",
   "message.brownie.mood.happy": "Брауни рад тебя видеть!",
   "message.brownie.mood.sleepy": "Брауни немного хочет спать.",
+  "message.brownie.feed": "Брауни с удовольствием принял угощение! Привязанность: %1$s/100 — %2$s.",
+  "message.brownie.bond.levelup": "Вы стали ближе! Привязанность: %1$s/100 — %2$s.",
+  "message.brownie.bond.current": "Привязанность Брауни: %1$s/100 — %2$s.",
+  "message.brownie.bond.max": "Брауни уже полностью тебе доверяет.",
+  "message.brownie.bond.stage.0": "Знакомство",
+  "message.brownie.bond.stage.1": "Приятель",
+  "message.brownie.bond.stage.2": "Друг",
+  "message.brownie.bond.stage.3": "Лучший друг",
   "entity.brownie.brownie": "Брауни"
 }

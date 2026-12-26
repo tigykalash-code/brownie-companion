@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +30,7 @@ import java.util.Optional;
 /**
  * Brownie Companion entry point.
  *
- * Brownie has a custom model, three coats, a personal bag and synchronized personality states.
+ * Brownie has a custom model, three coats, a personal bag, moods and a persistent bond system.
  */
 public final class BrownieCompanion implements ModInitializer {
     public static final String MOD_ID = "brownie";
@@ -53,23 +55,38 @@ public final class BrownieCompanion implements ModInitializer {
                 registerCommands(dispatcher));
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (!(entity instanceof BrownieEntity brownie)
-                    || hand != InteractionHand.MAIN_HAND
-                    || !player.getItemInHand(hand).isEmpty()) {
+            if (!(entity instanceof BrownieEntity brownie) || hand != InteractionHand.MAIN_HAND) {
                 return InteractionResult.PASS;
             }
 
+            ItemStack heldItem = player.getItemInHand(hand);
+            int treatValue = getTreatValue(heldItem);
+
             if (world.isClientSide()) {
-                return InteractionResult.SUCCESS;
+                return heldItem.isEmpty() || treatValue > 0
+                        ? InteractionResult.SUCCESS
+                        : InteractionResult.PASS;
             }
 
             if (!(player instanceof ServerPlayer serverPlayer)) {
-                return InteractionResult.SUCCESS;
+                return InteractionResult.PASS;
             }
 
             if (!brownie.isOwnedBy(serverPlayer)) {
-                serverPlayer.sendSystemMessage(Component.translatable("message.brownie.not_owner"));
+                if (heldItem.isEmpty() || treatValue > 0) {
+                    serverPlayer.sendSystemMessage(Component.translatable("message.brownie.not_owner"));
+                    return InteractionResult.SUCCESS;
+                }
+                return InteractionResult.PASS;
+            }
+
+            if (treatValue > 0) {
+                feedBrownie(serverPlayer, brownie, heldItem, treatValue);
                 return InteractionResult.SUCCESS;
+            }
+
+            if (!heldItem.isEmpty()) {
+                return InteractionResult.PASS;
             }
 
             if (player.isShiftKeyDown()) {
@@ -89,6 +106,51 @@ public final class BrownieCompanion implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(BrownieCompanion::tickCompanions);
         LOGGER.info("Brownie Companion initialized.");
+    }
+
+    /**
+     * Feed values are deliberately small so the relationship grows over multiple interactions.
+     */
+    private static int getTreatValue(ItemStack stack) {
+        if (stack.is(Items.GOLDEN_CARROT)) return 8;
+        if (stack.is(Items.APPLE)) return 5;
+        if (stack.is(Items.SUGAR)) return 4;
+        if (stack.is(Items.CARROT)) return 3;
+        if (stack.is(Items.WHEAT)) return 2;
+        return 0;
+    }
+
+    private static void feedBrownie(ServerPlayer player, BrownieEntity brownie,
+                                    ItemStack heldItem, int treatValue) {
+        if (brownie.getBond() >= BrownieEntity.MAX_BOND) {
+            player.sendSystemMessage(Component.translatable("message.brownie.bond.max"));
+            return;
+        }
+
+        int previousStage = brownie.getBondStage();
+        int gained = brownie.increaseBond(treatValue);
+        if (gained <= 0) {
+            player.sendSystemMessage(Component.translatable("message.brownie.bond.max"));
+            return;
+        }
+
+        if (!player.getAbilities().instabuild) {
+            heldItem.shrink(1);
+        }
+
+        brownie.setMood(BrownieEntity.MOOD_HAPPY);
+        Component stageName = getBondStageName(brownie);
+        String messageKey = brownie.getBondStage() > previousStage
+                ? "message.brownie.bond.levelup"
+                : "message.brownie.feed";
+
+        player.sendSystemMessage(Component.translatable(
+                messageKey, brownie.getBond(), stageName
+        ));
+    }
+
+    private static Component getBondStageName(BrownieEntity brownie) {
+        return Component.translatable("message.brownie.bond.stage." + brownie.getBondStage());
     }
 
     private static void spawnForFirstJoin(ServerPlayer player) {
@@ -115,6 +177,7 @@ public final class BrownieCompanion implements ModInitializer {
         brownie.setStaying(false);
         brownie.setCoatStyle(0);
         brownie.setMood(BrownieEntity.MOOD_CURIOUS);
+        brownie.setBond(0);
 
         if (level.addFreshEntity(brownie)) {
             player.addTag(FIRST_SPAWN_TAG);
@@ -136,6 +199,8 @@ public final class BrownieCompanion implements ModInitializer {
                 .executes(context -> showStatus(context.getSource())));
         brownieCommand.then(Commands.literal("mood")
                 .executes(context -> showMood(context.getSource())));
+        brownieCommand.then(Commands.literal("bond")
+                .executes(context -> showBond(context.getSource())));
         brownieCommand.then(Commands.literal("call")
                 .executes(context -> callBrownie(context.getSource())));
         brownieCommand.then(Commands.literal("bag")
@@ -221,6 +286,24 @@ public final class BrownieCompanion implements ModInitializer {
         return 1;
     }
 
+    private static int showBond(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<BrownieEntity> companion = findCompanion(player);
+
+        if (companion.isEmpty()) {
+            source.sendFailure(Component.translatable("message.brownie.not_found"));
+            return 0;
+        }
+
+        BrownieEntity brownie = companion.get();
+        source.sendSuccess(() -> Component.translatable(
+                "message.brownie.bond.current",
+                brownie.getBond(),
+                getBondStageName(brownie)
+        ), false);
+        return 1;
+    }
+
     private static void applyMode(BrownieEntity brownie, boolean stay) {
         brownie.setStaying(stay);
         if (stay) {
@@ -303,7 +386,6 @@ public final class BrownieCompanion implements ModInitializer {
             BrownieEntity brownie = companion.get();
             double distanceSquared = brownie.distanceToSqr(player);
 
-            // Mood changes are synchronized automatically to nearby clients.
             if (brownie.tickCount % 200 == 0) {
                 if (distanceSquared < 36.0D) {
                     brownie.setMood(BrownieEntity.MOOD_HAPPY);
@@ -319,15 +401,17 @@ public final class BrownieCompanion implements ModInitializer {
                 continue;
             }
 
-            // From time to time Brownie looks toward their owner instead of staring ahead.
-            if (distanceSquared < 64.0D
+            double lookRangeSquared = brownie.getBond() >= 50 ? 144.0D : 64.0D;
+            if (distanceSquared < lookRangeSquared
                     && brownie.tickCount % 40 == 0
                     && brownie.getRandom().nextInt(3) == 0) {
                 brownie.getLookControl().setLookAt(player, 30.0F, 20.0F);
             }
 
-            if (distanceSquared > 16.0D) {
-                brownie.getNavigation().moveTo(player, 1.1D);
+            double stopDistanceSquared = brownie.getBond() >= 75 ? 9.0D : 16.0D;
+            double followSpeed = brownie.getBond() >= 50 ? 1.15D : 1.1D;
+            if (distanceSquared > stopDistanceSquared) {
+                brownie.getNavigation().moveTo(player, followSpeed);
             } else {
                 brownie.getNavigation().stop();
             }
