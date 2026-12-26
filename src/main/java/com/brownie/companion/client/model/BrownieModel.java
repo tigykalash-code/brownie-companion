@@ -265,6 +265,12 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
             this.head.xRot += 0.12F + Mth.sin(idle * 0.12F) * 0.025F;
             this.tail.xRot += 0.08F;
             this.tail.yRot *= 0.55F;
+        } else if (state.weatherReaction == BrownieEntity.WEATHER_SNOW && !state.grooming) {
+            float snowGaze = Mth.sin(idle * 0.10F);
+            this.head.xRot -= 0.08F + Math.max(0.0F, snowGaze) * 0.035F;
+            this.head.yRot += Mth.sin(idle * 0.07F) * 0.06F;
+            this.body.y = 0.018F + Mth.sin(idle * 0.08F) * 0.012F;
+            this.tail.xRot += 0.035F;
         } else if (state.weatherReaction == 2 && !state.grooming) {
             float startled = Mth.sin(idle * 0.32F);
             this.head.xRot -= 0.08F + Math.max(0.0F, startled) * 0.04F;

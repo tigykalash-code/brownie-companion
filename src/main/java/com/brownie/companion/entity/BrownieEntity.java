@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.brownie.companion.menu.BrownieControlMenu;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
@@ -50,6 +51,7 @@ public final class BrownieEntity extends Horse {
     public static final int WEATHER_CLEAR = 0;
     public static final int WEATHER_RAIN = 1;
     public static final int WEATHER_THUNDER = 2;
+    public static final int WEATHER_SNOW = 3;
     private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -116,11 +118,20 @@ public final class BrownieEntity extends Horse {
                 this.groomingCooldownTicks--;
             }
             if (this.tickCount % 20 == 0) {
-                int weather = this.level().isRainingAt(this.blockPosition())
-                        ? (this.level().isThundering() ? WEATHER_THUNDER : WEATHER_RAIN)
-                        : WEATHER_CLEAR;
+                BlockPos weatherPosition = this.blockPosition();
+                Biome.Precipitation precipitation = this.level().precipitationAt(weatherPosition);
+                boolean exposedToWeather = this.level().isRaining()
+                        && this.level().canSeeSky(weatherPosition);
+                int weather = WEATHER_CLEAR;
+                if (exposedToWeather) {
+                    if (precipitation == Biome.Precipitation.SNOW) {
+                        weather = WEATHER_SNOW;
+                    } else if (precipitation == Biome.Precipitation.RAIN) {
+                        weather = this.level().isThundering() ? WEATHER_THUNDER : WEATHER_RAIN;
+                    }
+                }
                 this.entityData.set(DATA_WEATHER_REACTION, weather);
-                if (weather == WEATHER_THUNDER && !this.isGrooming()) {
+                if ((weather == WEATHER_THUNDER || weather == WEATHER_SNOW) && !this.isGrooming()) {
                     this.setMood(MOOD_CURIOUS);
                 }
             }
@@ -368,7 +379,7 @@ public final class BrownieEntity extends Horse {
         return this.entityData.get(DATA_GROOMING);
     }
 
-    /** 0 clear, 1 rain/snow precipitation, 2 thunderstorm. */
+    /** 0 clear, 1 rain, 2 thunderstorm, 3 snowfall. */
     public int getWeatherReaction() {
         return this.entityData.get(DATA_WEATHER_REACTION);
     }
