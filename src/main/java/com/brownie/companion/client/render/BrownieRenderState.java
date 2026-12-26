@@ -4,4 +4,5 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 public final class BrownieRenderState extends LivingEntityRenderState {
     public int coatStyle;
+    public int mood;
 }
