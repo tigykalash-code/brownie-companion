@@ -32,6 +32,12 @@ public final class BrownieEntity extends Horse {
     private static final String LEGACY_STAY_TAG = "brownie_mode_stay";
     public static final int MAX_BOND = 100;
     public static final int FAVORITE_TREAT_COUNT = 5;
+    public static final int PERSONALITY_CURIOUS = 0;
+    public static final int PERSONALITY_PLAYFUL = 1;
+    public static final int PERSONALITY_SLEEPY = 2;
+    public static final int PERSONALITY_CAUTIOUS = 3;
+    public static final int PERSONALITY_AFFECTIONATE = 4;
+    public static final int PERSONALITY_COUNT = 5;
 
     private static final EntityDataAccessor<Integer> DATA_COAT_STYLE =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
@@ -40,6 +46,8 @@ public final class BrownieEntity extends Horse {
     private static final EntityDataAccessor<Integer> DATA_BOND =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FAVORITE_TREAT =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_PERSONALITY =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CLEANLINESS =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
@@ -111,6 +119,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_MOOD, MOOD_CALM);
         builder.define(DATA_BOND, 0);
         builder.define(DATA_FAVORITE_TREAT, 3);
+        builder.define(DATA_PERSONALITY, PERSONALITY_CURIOUS);
         builder.define(DATA_CLEANLINESS, 100);
         builder.define(DATA_GROOMING, false);
         builder.define(DATA_WEATHER_REACTION, WEATHER_CLEAR);
@@ -168,6 +177,15 @@ public final class BrownieEntity extends Horse {
         }
 
         int happyChance = this.getBond() >= 75 ? 35 : this.getBond() >= 50 ? 25 : 10;
+        happyChance += switch (this.getPersonality()) {
+            case PERSONALITY_PLAYFUL -> 15;
+            case PERSONALITY_AFFECTIONATE -> 20;
+            case PERSONALITY_CURIOUS -> 5;
+            case PERSONALITY_SLEEPY -> -10;
+            case PERSONALITY_CAUTIOUS -> -8;
+            default -> 0;
+        };
+        happyChance = Math.max(2, Math.min(75, happyChance));
         int roll = this.getRandom().nextInt(100);
         if (roll < happyChance) {
             this.setMood(MOOD_HAPPY);
@@ -199,7 +217,8 @@ public final class BrownieEntity extends Horse {
             this.setMood(MOOD_HAPPY);
             this.getLookControl().setLookAt(owner, 35.0F, 25.0F);
 
-            if (this.getBond() >= 50) {
+            int greetingBond = this.getPersonality() == PERSONALITY_AFFECTIONATE ? 25 : 50;
+            if (this.getBond() >= greetingBond) {
                 owner.sendSystemMessage(Component.translatable("message.brownie.greeting.friend"));
             }
         }
@@ -261,14 +280,26 @@ public final class BrownieEntity extends Horse {
      * deliberately close; vanilla path navigation chooses a reachable route.
      */
     public boolean tryStartExploration(Player owner) {
+        int explorationChance = switch (this.getPersonality()) {
+            case PERSONALITY_CURIOUS -> 60;
+            case PERSONALITY_PLAYFUL -> 45;
+            case PERSONALITY_SLEEPY -> 12;
+            case PERSONALITY_CAUTIOUS -> 15;
+            case PERSONALITY_AFFECTIONATE -> 25;
+            default -> 30;
+        };
         if (this.isStaying() || this.isNightTime()
                 || this.distanceToSqr(owner) > 16.0D
                 || this.tickCount % 240 != 0
-                || this.getRandom().nextInt(3) != 0) {
+                || this.getRandom().nextInt(100) >= explorationChance) {
             return false;
         }
 
         int radius = this.getBond() >= 75 ? 4 : this.getBond() >= 25 ? 3 : 2;
+        if (this.getPersonality() == PERSONALITY_CURIOUS) radius = Math.min(5, radius + 1);
+        if (this.getPersonality() == PERSONALITY_CAUTIOUS
+                || this.getPersonality() == PERSONALITY_SLEEPY) radius = 2;
+        if (this.getPersonality() == PERSONALITY_AFFECTIONATE) radius = Math.min(radius, 3);
         for (int attempt = 0; attempt < 4; attempt++) {
             int dx = this.getRandom().nextInt(radius * 2 + 1) - radius;
             int dz = this.getRandom().nextInt(radius * 2 + 1) - radius;
@@ -280,7 +311,12 @@ public final class BrownieEntity extends Horse {
             double targetZ = Math.floor(this.getZ()) + dz + 0.5D;
             if (this.getNavigation().moveTo(targetX, this.getY(), targetZ, 0.72D)) {
                 this.exploring = true;
-                this.explorationTicksLeft = 14;
+                this.explorationTicksLeft = switch (this.getPersonality()) {
+                    case PERSONALITY_CURIOUS -> 20;
+                    case PERSONALITY_PLAYFUL -> 18;
+                    case PERSONALITY_SLEEPY, PERSONALITY_CAUTIOUS -> 10;
+                    default -> 14;
+                };
                 this.setMood(MOOD_CURIOUS);
                 return true;
             }
@@ -320,11 +356,19 @@ public final class BrownieEntity extends Horse {
 
     /** Briefly pauses to look at nearby flowers or grass. */
     public boolean tryObserveNearbyPlants(Player owner) {
+        int plantInterestChance = switch (this.getPersonality()) {
+            case PERSONALITY_CURIOUS -> 65;
+            case PERSONALITY_PLAYFUL -> 40;
+            case PERSONALITY_SLEEPY -> 15;
+            case PERSONALITY_CAUTIOUS -> 20;
+            case PERSONALITY_AFFECTIONATE -> 35;
+            default -> 33;
+        };
         if (this.isStaying() || this.isNightTime() || this.isExploring()
                 || this.distanceToSqr(owner) > 64.0D
                 || this.tickCount < this.nextPlantCheckTick
                 || this.tickCount % 100 != 0
-                || this.getRandom().nextInt(3) != 0) {
+                || this.getRandom().nextInt(100) >= plantInterestChance) {
             return false;
         }
 
@@ -357,8 +401,15 @@ public final class BrownieEntity extends Horse {
         }
 
         this.plantFocus = closest;
-        this.plantInterestTicks = 8;
-        this.nextPlantCheckTick = this.tickCount + 260;
+        this.plantInterestTicks = this.getPersonality() == PERSONALITY_CURIOUS ? 12
+                : this.getPersonality() == PERSONALITY_SLEEPY ? 5 : 8;
+        this.nextPlantCheckTick = this.tickCount + switch (this.getPersonality()) {
+            case PERSONALITY_CURIOUS -> 180;
+            case PERSONALITY_PLAYFUL -> 240;
+            case PERSONALITY_SLEEPY -> 420;
+            case PERSONALITY_CAUTIOUS -> 360;
+            default -> 300;
+        };
         this.setMood(MOOD_CURIOUS);
         this.getLookControl().setLookAt(
                 closest.getX() + 0.5D, closest.getY() + 0.5D, closest.getZ() + 0.5D,
@@ -513,6 +564,14 @@ public final class BrownieEntity extends Horse {
 
         this.nextDayRestCheckTick = this.tickCount + 600;
         int chance = this.getBond() >= 75 ? 35 : this.getBond() >= 50 ? 22 : 10;
+        chance += switch (this.getPersonality()) {
+            case PERSONALITY_SLEEPY -> 30;
+            case PERSONALITY_CAUTIOUS -> 12;
+            case PERSONALITY_AFFECTIONATE -> 6;
+            case PERSONALITY_PLAYFUL -> -8;
+            default -> 0;
+        };
+        chance = Math.max(4, Math.min(80, chance));
         if (this.favoriteRestSpotVisits >= 3 && this.isNearFavoriteRestSpot()) {
             chance = Math.min(80, chance + 35);
         }
@@ -686,11 +745,24 @@ public final class BrownieEntity extends Horse {
 
     /** Starts a short playful pose for a nearby owner once friendship is strong. */
     public boolean tryStartPlayfulMoment(Player owner) {
-        if (this.isStaying() || this.isNightTime() || this.getBond() < 75
+        int requiredBond = switch (this.getPersonality()) {
+            case PERSONALITY_PLAYFUL -> 50;
+            case PERSONALITY_AFFECTIONATE -> 65;
+            case PERSONALITY_SLEEPY, PERSONALITY_CAUTIOUS -> 90;
+            default -> 75;
+        };
+        int playfulChance = switch (this.getPersonality()) {
+            case PERSONALITY_PLAYFUL -> 45;
+            case PERSONALITY_AFFECTIONATE -> 30;
+            case PERSONALITY_SLEEPY -> 8;
+            case PERSONALITY_CAUTIOUS -> 12;
+            default -> 25;
+        };
+        if (this.isStaying() || this.isNightTime() || this.getBond() < requiredBond
                 || !this.onGround() || this.distanceToSqr(owner) > 36.0D
                 || this.tickCount < this.nextPlayfulTick
                 || this.tickCount % 120 != 0
-                || this.getRandom().nextInt(4) != 0) {
+                || this.getRandom().nextInt(100) >= playfulChance) {
             return false;
         }
 
@@ -700,6 +772,47 @@ public final class BrownieEntity extends Horse {
         this.setMood(MOOD_HAPPY);
         this.getLookControl().setLookAt(owner, 30.0F, 20.0F);
         return true;
+    }
+
+    public int getPersonality() {
+        return this.entityData.get(DATA_PERSONALITY);
+    }
+
+    public void setPersonality(int personality) {
+        this.entityData.set(DATA_PERSONALITY,
+                Math.max(PERSONALITY_CURIOUS, Math.min(PERSONALITY_COUNT - 1, personality)));
+    }
+
+    public void assignRandomPersonality() {
+        this.setPersonality(this.getRandom().nextInt(PERSONALITY_COUNT));
+    }
+
+    public String getPersonalityNameKey() {
+        return switch (this.getPersonality()) {
+            case PERSONALITY_PLAYFUL -> "message.brownie.personality.name.playful";
+            case PERSONALITY_SLEEPY -> "message.brownie.personality.name.sleepy";
+            case PERSONALITY_CAUTIOUS -> "message.brownie.personality.name.cautious";
+            case PERSONALITY_AFFECTIONATE -> "message.brownie.personality.name.affectionate";
+            default -> "message.brownie.personality.name.curious";
+        };
+    }
+
+    public String getPersonalityDescriptionKey() {
+        return switch (this.getPersonality()) {
+            case PERSONALITY_PLAYFUL -> "message.brownie.personality.description.playful";
+            case PERSONALITY_SLEEPY -> "message.brownie.personality.description.sleepy";
+            case PERSONALITY_CAUTIOUS -> "message.brownie.personality.description.cautious";
+            case PERSONALITY_AFFECTIONATE -> "message.brownie.personality.description.affectionate";
+            default -> "message.brownie.personality.description.curious";
+        };
+    }
+
+    public double getFollowStopDistanceSquared() {
+        return switch (this.getPersonality()) {
+            case PERSONALITY_CAUTIOUS, PERSONALITY_AFFECTIONATE -> 6.25D;
+            case PERSONALITY_PLAYFUL -> this.getBond() >= 75 ? 12.25D : 16.0D;
+            default -> this.getBond() >= 75 ? 9.0D : 16.0D;
+        };
     }
 
     public int getCoatStyle() {
@@ -796,6 +909,7 @@ public final class BrownieEntity extends Horse {
         output.putInt("BrownieMood", this.getMood());
         output.putInt("BrownieBond", this.getBond());
         output.putInt("BrownieFavoriteTreat", this.getFavoriteTreat());
+        output.putInt("BrowniePersonality", this.getPersonality());
         output.putInt("BrownieCleanliness", this.getCleanliness());
         if (this.hasFavoriteRestSpot()) {
             output.putBoolean("BrownieHasFavoriteRestSpot", true);
@@ -828,6 +942,7 @@ public final class BrownieEntity extends Horse {
         this.setBond(input.getIntOr("BrownieBond", 0));
         // Old worlds without this field keep a predictable apple preference.
         this.setFavoriteTreat(input.getIntOr("BrownieFavoriteTreat", 3));
+        this.setPersonality(input.getIntOr("BrowniePersonality", PERSONALITY_CURIOUS));
         this.setCleanliness(input.getIntOr("BrownieCleanliness", 100));
         this.favoriteRestSpot = null;
         this.favoriteRestDimension = "";

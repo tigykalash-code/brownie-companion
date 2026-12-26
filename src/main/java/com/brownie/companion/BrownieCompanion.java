@@ -198,6 +198,7 @@ public final class BrownieCompanion implements ModInitializer {
         brownie.addTag(COMPANION_TAG);
         brownie.addTag(ownerTag(player));
         brownie.setOwner(player.getUUID());
+        brownie.assignRandomPersonality();
         brownie.setStaying(false);
         brownie.setCoatStyle(0);
         brownie.setMood(BrownieEntity.MOOD_CURIOUS);
@@ -466,7 +467,7 @@ public final class BrownieCompanion implements ModInitializer {
                 continue;
             }
 
-            double stopDistanceSquared = brownie.getBond() >= 75 ? 9.0D : 16.0D;
+            double stopDistanceSquared = brownie.getFollowStopDistanceSquared();
             double followSpeed = brownie.getBond() >= 50 ? 1.15D : 1.1D;
 
             if (brownie.isExploring() && brownie.tickExploration(player)) {

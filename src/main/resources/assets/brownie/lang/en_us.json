@@ -81,5 +81,16 @@
   "menu.brownie.habit.favorite_spot": "Favorite rest spot: %1$s, %2$s, %3$s · visits: %4$s",
   "message.brownie.favorite_spot.discovered": "Brownie remembered this cozy spot! He may return here to rest sometimes.",
   "message.brownie.favorite_spot.current": "Brownie's favorite rest spot: %1$s, %2$s, %3$s. He has rested here %4$s time(s).",
-  "message.brownie.favorite_spot.not_found": "Brownie has not chosen a favorite spot yet. He will remember a place after resting there several times."
+  "message.brownie.favorite_spot.not_found": "Brownie has not chosen a favorite spot yet. He will remember a place after resting there several times.",
+  "message.brownie.personality.name.curious": "Curious",
+  "message.brownie.personality.name.playful": "Playful",
+  "message.brownie.personality.name.sleepy": "Sleepy",
+  "message.brownie.personality.name.cautious": "Cautious",
+  "message.brownie.personality.name.affectionate": "Affectionate",
+  "message.brownie.personality.description.curious": "Brownie is a little explorer. He explores nearby more often and enjoys looking at plants.",
+  "message.brownie.personality.description.playful": "Brownie loves movement and games. He is more playful and starts offering games at a lower bond level.",
+  "message.brownie.personality.description.sleepy": "Brownie enjoys peace and quiet. He takes daytime rests more often and explores or plays less frequently.",
+  "message.brownie.personality.description.cautious": "Brownie is careful and prefers staying close to his owner. He rarely wanders far and seldom starts energetic games.",
+  "message.brownie.personality.description.affectionate": "Brownie is very attached to his owner. He stays closer, is more cheerful at greetings and enjoys quiet time nearby.",
+  "menu.brownie.personality_value": "Personality: %1$s"
 }

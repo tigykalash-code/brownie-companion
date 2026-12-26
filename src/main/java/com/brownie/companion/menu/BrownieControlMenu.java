@@ -79,7 +79,8 @@ public final class BrownieControlMenu extends ChestMenu {
         panel.setItem(5, named(stageItem(), Component.translatable(
                 "menu.brownie.stage_value",
                 Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
-        panel.setItem(6, named(Items.NAME_TAG, "menu.brownie.personality"));
+        panel.setItem(6, named(personalityItem(), Component.translatable(
+                "menu.brownie.personality_value", Component.translatable(brownie.getPersonalityNameKey()))));
         panel.setItem(7, named(Items.BOOK, "menu.brownie.favorite.button"));
         panel.setItem(8, named(Items.BARRIER, "menu.brownie.close"));
 
@@ -103,12 +104,23 @@ public final class BrownieControlMenu extends ChestMenu {
                 Component.translatable("menu.brownie.coat_value", Component.translatable(coatKey()))));
         panel.setItem(21, named(brownie.isStaying() ? Items.BED.red() : Items.BED.green(),
                 brownie.isStaying() ? "menu.brownie.state_home" : "menu.brownie.state_follow"));
-        panel.setItem(22, named(Items.NAME_TAG, "menu.brownie.personality_value"));
+        panel.setItem(22, named(personalityItem(), Component.translatable(
+                "menu.brownie.personality_value", Component.translatable(brownie.getPersonalityNameKey()))));
         panel.setItem(23, named(favoriteTreatItem(), favoriteTreatKey()));
         panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
         panel.setItem(25, named(habitItem(), habitLabel()));
         panel.setItem(26, named(Items.BRUSH,
                 Component.translatable("menu.brownie.cleanliness_value", brownie.getCleanliness())));
+    }
+
+    private Item personalityItem() {
+        return switch (brownie.getPersonality()) {
+            case BrownieEntity.PERSONALITY_PLAYFUL -> Items.SLIME_BALL;
+            case BrownieEntity.PERSONALITY_SLEEPY -> Items.BED.white();
+            case BrownieEntity.PERSONALITY_CAUTIOUS -> Items.SHIELD;
+            case BrownieEntity.PERSONALITY_AFFECTIONATE -> Items.CAKE;
+            default -> Items.SPYGLASS;
+        };
     }
 
     private Item moodItem() {
@@ -230,7 +242,7 @@ public final class BrownieControlMenu extends ChestMenu {
                 case 5 -> player.sendSystemMessage(Component.translatable(
                         "message.brownie.bond.current", brownie.getBond(),
                         Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
-                case 6 -> player.sendSystemMessage(Component.translatable("message.brownie.personality"));
+                case 6 -> player.sendSystemMessage(Component.translatable(brownie.getPersonalityDescriptionKey()));
                 case 7 -> player.sendSystemMessage(Component.translatable(favoriteTreatKey() + ".hint"));
                 case 8 -> player.sendSystemMessage(Component.translatable("menu.brownie.close.hint"));
                 case 25 -> {

@@ -81,5 +81,16 @@
   "menu.brownie.habit.favorite_spot": "Любимое место отдыха: %1$s, %2$s, %3$s · посещений: %4$s",
   "message.brownie.favorite_spot.discovered": "Брауни запомнил это уютное место! Иногда он будет возвращаться сюда, чтобы отдохнуть.",
   "message.brownie.favorite_spot.current": "Любимое место отдыха Брауни: %1$s, %2$s, %3$s. Здесь он отдыхал %4$s раз(а).",
-  "message.brownie.favorite_spot.not_found": "Брауни пока не выбрал любимое место. Он запомнит его, когда несколько раз отдохнёт в одном уголке."
+  "message.brownie.favorite_spot.not_found": "Брауни пока не выбрал любимое место. Он запомнит его, когда несколько раз отдохнёт в одном уголке.",
+  "message.brownie.personality.name.curious": "Любопытный",
+  "message.brownie.personality.name.playful": "Игривый",
+  "message.brownie.personality.name.sleepy": "Соня",
+  "message.brownie.personality.name.cautious": "Осторожный",
+  "message.brownie.personality.name.affectionate": "Ласковый",
+  "message.brownie.personality.description.curious": "Брауни — настоящий исследователь. Он чаще изучает окрестности и с интересом рассматривает растения.",
+  "message.brownie.personality.description.playful": "Брауни обожает движение и совместные игры. Он чаще проявляет игривость и раньше начинает предлагать поиграть.",
+  "message.brownie.personality.description.sleepy": "Брауни любит покой и передышки. Он чаще устраивает дневной отдых, реже отправляется исследовать окрестности и играть.",
+  "message.brownie.personality.description.cautious": "Брауни осторожен и предпочитает держаться поближе к хозяину. Он редко уходит далеко и нечасто начинает шумные игры.",
+  "message.brownie.personality.description.affectionate": "Брауни очень привязан к хозяину. Он держится ближе, чаще радуется встречам и любит спокойное время рядом.",
+  "menu.brownie.personality_value": "Характер: %1$s"
 }
