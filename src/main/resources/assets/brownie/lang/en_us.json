@@ -5,5 +5,6 @@
   "message.brownie.mode.follow": "Brownie is following you again.",
   "message.brownie.mode.stay": "Brownie will stay here.",
   "message.brownie.status.follow": "Brownie is currently following you.",
-  "message.brownie.status.stay": "Brownie is currently staying here."
+  "message.brownie.status.stay": "Brownie is currently staying here.",
+  "entity.brownie.brownie": "Brownie"
 }
