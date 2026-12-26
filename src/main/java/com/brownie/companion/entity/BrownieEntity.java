@@ -42,6 +42,10 @@ public final class BrownieEntity extends Horse {
     private boolean staying;
     private final SimpleContainer storage;
 
+    // Runtime-only proximity state; it is recalculated after joining a world.
+    private double lastOwnerDistanceSquared = Double.NaN;
+    private int lastGreetingTick = -1200;
+
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
 
@@ -89,6 +93,35 @@ public final class BrownieEntity extends Horse {
         } else {
             this.setMood(MOOD_CALM);
         }
+    }
+
+    /**
+     * React when the owner walks back into close range. The cooldown prevents
+     * repeated greetings while the owner is moving around Brownie.
+     */
+    public void reactToOwner(Player owner) {
+        if (owner.level() != this.level()) {
+            this.lastOwnerDistanceSquared = Double.NaN;
+            return;
+        }
+
+        double distanceSquared = this.distanceToSqr(owner);
+        boolean approaching = Double.isFinite(this.lastOwnerDistanceSquared)
+                && this.lastOwnerDistanceSquared > 36.0D
+                && distanceSquared <= 16.0D;
+        boolean greetingReady = this.tickCount - this.lastGreetingTick >= 600;
+
+        if (approaching && greetingReady && !this.isStaying()) {
+            this.lastGreetingTick = this.tickCount;
+            this.setMood(MOOD_HAPPY);
+            this.getLookControl().setLookAt(owner, 35.0F, 25.0F);
+
+            if (this.getBond() >= 50) {
+                owner.sendSystemMessage(Component.translatable("message.brownie.greeting.friend"));
+            }
+        }
+
+        this.lastOwnerDistanceSquared = distanceSquared;
     }
 
     public void setOwner(UUID ownerUuid) {

@@ -47,5 +47,6 @@
   "menu.brownie.bag_value": "Brownie's bag — 9 slots below",
   "menu.brownie.panel_hint": "Status information",
   "message.brownie.feed_hint": "Hold an apple, carrot, wheat, sugar or golden carrot, then click the feed button.",
-  "message.brownie.personality": "Brownie is curious and friendly. He enjoys treats, looks around and prefers staying near a close friend."
+  "message.brownie.personality": "Brownie is curious and friendly. He enjoys treats, looks around and prefers staying near a close friend.",
+  "message.brownie.greeting.friend": "Brownie happily turns toward you — he missed you!"
 }

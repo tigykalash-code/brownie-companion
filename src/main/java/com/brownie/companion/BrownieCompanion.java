@@ -396,6 +396,8 @@ public final class BrownieCompanion implements ModInitializer {
                 }
             }
 
+            brownie.reactToOwner(player);
+
             if (brownie.isStaying()) {
                 brownie.getNavigation().stop();
                 continue;
