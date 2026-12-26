@@ -157,7 +157,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private Item habitItem() {
-        if (brownie.isDayResting()) return Items.RED_BED;
+        if (brownie.isDayResting()) return Items.BED.red();
         if (brownie.isSeekingShelter()) return Items.OAK_LEAVES;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return Items.BELL;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_SNOW) return Items.SNOWBALL;
