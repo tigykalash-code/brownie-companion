@@ -75,5 +75,6 @@
   "message.brownie.grooming.wait": "Give Brownie a moment before brushing again.",
   "menu.brownie.habit.rain": "Brownie is waiting out the rain",
   "menu.brownie.habit.thunder": "Brownie is alert during the thunderstorm",
-  "menu.brownie.habit.snow": "Brownie is watching the snowfall with curiosity"
+  "menu.brownie.habit.snow": "Brownie is watching the snowfall with curiosity",
+  "menu.brownie.habit.shelter": "Brownie found shelter and is waiting out the weather"
 }

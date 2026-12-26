@@ -47,6 +47,8 @@ public final class BrownieEntity extends Horse {
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_WEATHER_REACTION =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_SHELTERING =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int WEATHER_CLEAR = 0;
     public static final int WEATHER_RAIN = 1;
@@ -76,6 +78,9 @@ public final class BrownieEntity extends Horse {
     private int nextPlayfulTick;
     private int groomingTicks;
     private int groomingCooldownTicks;
+    private BlockPos shelterTarget;
+    private int shelterTicksLeft;
+    private int nextShelterCheckTick;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -100,6 +105,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_CLEANLINESS, 100);
         builder.define(DATA_GROOMING, false);
         builder.define(DATA_WEATHER_REACTION, WEATHER_CLEAR);
+        builder.define(DATA_SHELTERING, false);
         builder.define(DATA_PLAYFUL, false);
     }
 
@@ -221,6 +227,7 @@ public final class BrownieEntity extends Horse {
         if (staying) {
             this.stopExploration();
             this.stopPlantObservation();
+            this.stopSeekingShelter();
             this.setPlayful(false);
             this.addTag(LEGACY_STAY_TAG);
         } else {
@@ -373,6 +380,106 @@ public final class BrownieEntity extends Horse {
     public void stopPlantObservation() {
         this.plantFocus = null;
         this.plantInterestTicks = 0;
+    }
+
+    public boolean isSeekingShelter() {
+        return this.entityData.get(DATA_SHELTERING);
+    }
+
+    /**
+     * Finds a nearby walkable position beneath a roof when rain or snow reaches
+     * Brownie. The search stays close to the owner and is rate-limited.
+     */
+    public boolean trySeekShelter(Player owner) {
+        int weather = this.getWeatherReaction();
+        if (this.isStaying() || this.isGrooming()
+                || (weather != WEATHER_RAIN && weather != WEATHER_SNOW)
+                || !this.level().canSeeSky(this.blockPosition().above())
+                || this.distanceToSqr(owner) > 256.0D
+                || this.tickCount < this.nextShelterCheckTick) {
+            return false;
+        }
+
+        this.nextShelterCheckTick = this.tickCount + 160;
+        BlockPos origin = this.blockPosition();
+        BlockPos closest = null;
+        double closestDistance = Double.MAX_VALUE;
+
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos candidate = origin.offset(dx, dy, dz);
+                    if (!this.level().getBlockState(candidate).isAir()
+                            || !this.level().getBlockState(candidate.above()).isAir()
+                            || this.level().canSeeSky(candidate.above())) {
+                        continue;
+                    }
+
+                    double distance = dx * dx + dz * dz + dy * dy * 2.0D;
+                    if (distance < closestDistance) {
+                        closest = candidate;
+                        closestDistance = distance;
+                    }
+                }
+            }
+        }
+
+        if (closest == null) {
+            return false;
+        }
+
+        if (!this.getNavigation().moveTo(
+                closest.getX() + 0.5D, closest.getY(), closest.getZ() + 0.5D, 1.0D)) {
+            return false;
+        }
+
+        this.shelterTarget = closest;
+        this.shelterTicksLeft = 30;
+        this.entityData.set(DATA_SHELTERING, true);
+        this.setMood(MOOD_CURIOUS);
+        return true;
+    }
+
+    /** Keeps the shelter walk active briefly, then resumes normal following. */
+    public boolean tickShelter(Player owner) {
+        if (!this.isSeekingShelter()) {
+            return false;
+        }
+
+        int weather = this.getWeatherReaction();
+        if (this.isStaying() || (weather != WEATHER_RAIN && weather != WEATHER_SNOW)
+                || this.distanceToSqr(owner) > 256.0D) {
+            this.stopSeekingShelter();
+            return false;
+        }
+
+        if (this.shelterTarget != null) {
+            double distance = this.distanceToSqr(
+                    this.shelterTarget.getX() + 0.5D,
+                    this.shelterTarget.getY(),
+                    this.shelterTarget.getZ() + 0.5D);
+            if (distance <= 4.0D) {
+                this.getNavigation().stop();
+            } else if (this.getNavigation().isDone()) {
+                this.stopSeekingShelter();
+                return false;
+            }
+        }
+
+        if (--this.shelterTicksLeft <= 0) {
+            this.stopSeekingShelter();
+            return false;
+        }
+        return true;
+    }
+
+    public void stopSeekingShelter() {
+        if (this.isSeekingShelter()) {
+            this.entityData.set(DATA_SHELTERING, false);
+            this.getNavigation().stop();
+        }
+        this.shelterTarget = null;
+        this.shelterTicksLeft = 0;
     }
 
     public boolean isGrooming() {

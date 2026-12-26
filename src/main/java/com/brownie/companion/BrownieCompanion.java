@@ -451,6 +451,10 @@ public final class BrownieCompanion implements ModInitializer {
                 continue;
             }
 
+            if (brownie.tickShelter(player) || brownie.trySeekShelter(player)) {
+                continue;
+            }
+
             if (brownie.isStaying()) {
                 brownie.stopExploration();
                 brownie.stopPlantObservation();

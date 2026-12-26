@@ -31,6 +31,7 @@ public final class BrownieRenderer extends MobRenderer<BrownieEntity, BrownieRen
         state.playful = entity.isPlayful();
         state.grooming = entity.isGrooming();
         state.weatherReaction = entity.getWeatherReaction();
+        state.sheltering = entity.isSeekingShelter();
     }
 
     @Override
