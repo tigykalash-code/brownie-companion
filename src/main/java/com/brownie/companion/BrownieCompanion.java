@@ -128,7 +128,9 @@ public final class BrownieCompanion implements ModInitializer {
         }
 
         int previousStage = brownie.getBondStage();
-        int gained = brownie.increaseBond(treatValue);
+        boolean favoriteTreat = brownie.isFavoriteTreat(heldItem);
+        int bondGain = favoriteTreat ? treatValue + Math.max(2, treatValue / 2) : treatValue;
+        int gained = brownie.increaseBond(bondGain);
         if (gained <= 0) {
             player.sendSystemMessage(Component.translatable("message.brownie.bond.max"));
             return;
@@ -142,7 +144,7 @@ public final class BrownieCompanion implements ModInitializer {
         Component stageName = getBondStageName(brownie);
         String messageKey = brownie.getBondStage() > previousStage
                 ? "message.brownie.bond.levelup"
-                : "message.brownie.feed";
+                : favoriteTreat ? "message.brownie.feed.favorite" : "message.brownie.feed";
 
         player.sendSystemMessage(Component.translatable(
                 messageKey, brownie.getBond(), stageName
@@ -178,6 +180,7 @@ public final class BrownieCompanion implements ModInitializer {
         brownie.setCoatStyle(0);
         brownie.setMood(BrownieEntity.MOOD_CURIOUS);
         brownie.setBond(0);
+        brownie.setFavoriteTreat(brownie.getRandom().nextInt(BrownieEntity.FAVORITE_TREAT_COUNT));
 
         if (level.addFreshEntity(brownie)) {
             player.addTag(FIRST_SPAWN_TAG);

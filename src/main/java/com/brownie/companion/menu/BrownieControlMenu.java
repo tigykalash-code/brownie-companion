@@ -9,20 +9,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Brownie's four-row chest menu:
- * row 1 = actions, row 2 = bond meter, row 3 = live status, row 4 = personal bag.
- * Decorative controls are server-side click targets and cannot be moved as items.
+ * Six-row Brownie screen.
+ * Rows 1-3 are the fixed control dashboard; rows 4-6 are a normal 27-slot
+ * container with standard click, drag, hotbar and shift-click item movement.
  */
 public final class BrownieControlMenu extends ChestMenu {
     private static final int CONTROL_END = 27;
-    private static final int BAG_START = 27;
-    private static final int BAG_SIZE = 9;
-    private static final int PANEL_SIZE = 36;
+    private static final int BAG_START = CONTROL_END;
+    private static final int BAG_SIZE = 27;
+    private static final int PANEL_SIZE = 54;
 
     private final BrownieEntity brownie;
     private final SimpleContainer panel;
@@ -33,7 +34,7 @@ public final class BrownieControlMenu extends ChestMenu {
 
     private BrownieControlMenu(int id, Inventory playerInventory, Player player,
                                BrownieEntity brownie, SimpleContainer panel) {
-        super(MenuType.GENERIC_9x4, id, playerInventory, panel, 4);
+        super(MenuType.GENERIC_9x6, id, playerInventory, panel, 6);
         this.brownie = brownie;
         this.panel = panel;
         refreshPanel();
@@ -66,19 +67,22 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private void refreshPanel() {
-        // Action row.
+        // Row 1 — actions.
         panel.setItem(0, named(brownie.isStaying() ? Items.OAK_DOOR : Items.LEAD,
                 brownie.isStaying() ? "menu.brownie.follow" : "menu.brownie.stay"));
-        panel.setItem(1, named(Items.BOOK, "menu.brownie.bond"));
-        panel.setItem(2, named(Items.CLOCK, "menu.brownie.mood"));
+        panel.setItem(1, named(Items.COMPASS, "menu.brownie.call"));
+        panel.setItem(2, named(Items.GOLDEN_CARROT, "menu.brownie.feed"));
         panel.setItem(3, named(Items.LEATHER_HORSE_ARMOR, "menu.brownie.coat"));
-        panel.setItem(4, named(Items.COMPASS, "menu.brownie.call"));
-        panel.setItem(5, named(Items.GOLDEN_CARROT, "menu.brownie.feed"));
+        panel.setItem(4, named(moodItem(), Component.translatable(
+                "menu.brownie.mood_value", Component.translatable(moodKey()))));
+        panel.setItem(5, named(stageItem(), Component.translatable(
+                "menu.brownie.stage_value",
+                Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
         panel.setItem(6, named(Items.NAME_TAG, "menu.brownie.personality"));
-        panel.setItem(7, named(Items.CHEST, "menu.brownie.bag"));
-        panel.setItem(8, named(Items.BARRIER, "menu.brownie.close_hint"));
+        panel.setItem(7, named(Items.BOOK, "menu.brownie.favorite.button"));
+        panel.setItem(8, named(Items.BARRIER, "menu.brownie.close"));
 
-        // Nine-segment bond meter. ColorCollection replaces the old per-color item constants in 26.3.
+        // Row 2 — bond meter.
         int bond = brownie.getBond();
         for (int i = 0; i < 9; i++) {
             Item segment = (i * 100 / 9) < bond
@@ -88,7 +92,7 @@ public final class BrownieControlMenu extends ChestMenu {
                     Component.translatable("menu.brownie.bond_segment", bond)));
         }
 
-        // Live status row.
+        // Row 3 — status summary.
         panel.setItem(18, named(moodItem(),
                 Component.translatable("menu.brownie.mood_value", Component.translatable(moodKey()))));
         panel.setItem(19, named(stageItem(),
@@ -99,20 +103,12 @@ public final class BrownieControlMenu extends ChestMenu {
         panel.setItem(21, named(brownie.isStaying() ? Items.BED.red() : Items.BED.green(),
                 brownie.isStaying() ? "menu.brownie.state_home" : "menu.brownie.state_follow"));
         panel.setItem(22, named(Items.NAME_TAG, "menu.brownie.personality_value"));
-        panel.setItem(23, named(Items.GOLDEN_CARROT,
-                Component.translatable("menu.brownie.bond.current", bond,
-                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
+        panel.setItem(23, named(favoriteTreatItem(), favoriteTreatKey()));
         panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
-        panel.setItem(25, named(
-                brownie.isPlayful() ? Items.SLIME_BALL
-                        : brownie.isObservingPlants() ? Items.POPPY
-                        : brownie.isExploring() ? Items.COMPASS
-                        : brownie.isNightTime() ? Items.BED.white() : Items.POPPY,
-                brownie.isPlayful() ? "menu.brownie.habit.playful"
-                        : brownie.isObservingPlants() ? "menu.brownie.habit.plants"
-                        : brownie.isExploring() ? "menu.brownie.habit.exploring"
-                        : brownie.isNightTime() ? "menu.brownie.habit.resting" : "menu.brownie.habit.nearby"));
-        panel.setItem(26, named(Items.STAINED_GLASS_PANE.lightGray(), "menu.brownie.panel_hint"));
+        panel.setItem(25, named(habitItem(), habitKey()));
+        panel.setItem(26, named(Items.GOLD_INGOT,
+                Component.translatable("message.brownie.bond.current", bond,
+                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
     }
 
     private Item moodItem() {
@@ -141,57 +137,82 @@ public final class BrownieControlMenu extends ChestMenu {
         };
     }
 
+    private Item favoriteTreatItem() {
+        return switch (brownie.getFavoriteTreat()) {
+            case 0 -> Items.WHEAT;
+            case 1 -> Items.CARROT;
+            case 2 -> Items.SUGAR;
+            case 4 -> Items.GOLDEN_CARROT;
+            default -> Items.APPLE;
+        };
+    }
+
+    private String favoriteTreatKey() {
+        return switch (brownie.getFavoriteTreat()) {
+            case 0 -> "menu.brownie.favorite.wheat";
+            case 1 -> "menu.brownie.favorite.carrot";
+            case 2 -> "menu.brownie.favorite.sugar";
+            case 4 -> "menu.brownie.favorite.golden_carrot";
+            default -> "menu.brownie.favorite.apple";
+        };
+    }
+
+    private Item habitItem() {
+        if (brownie.isPlayful()) return Items.SLIME_BALL;
+        if (brownie.isObservingPlants()) return Items.POPPY;
+        if (brownie.isExploring()) return Items.COMPASS;
+        if (brownie.isNightTime()) return Items.BED.white();
+        return Items.CLOCK;
+    }
+
+    private String habitKey() {
+        if (brownie.isPlayful()) return "menu.brownie.habit.playful";
+        if (brownie.isObservingPlants()) return "menu.brownie.habit.plants";
+        if (brownie.isExploring()) return "menu.brownie.habit.exploring";
+        if (brownie.isNightTime()) return "menu.brownie.habit.resting";
+        return "menu.brownie.habit.nearby";
+    }
+
     @Override
     public void clicked(int slotId, int button, ContainerInput input, Player player) {
-        // Slots 0-26 are controls/status. Never let a click, drag or hotbar swap move them.
         if (slotId >= 0 && slotId < CONTROL_END) {
-            if (slotId >= 9 || input != ContainerInput.PICKUP) {
-                return;
-            }
-            if (!brownie.isOwnedBy(player) || brownie.isRemoved()) {
+            if (input != ContainerInput.PICKUP || !brownie.isOwnedBy(player) || brownie.isRemoved()) {
                 return;
             }
 
             switch (slotId) {
                 case 0 -> {
                     brownie.setStaying(!brownie.isStaying());
-                    if (brownie.isStaying()) {
-                        brownie.getNavigation().stop();
-                    } else {
-                        brownie.getNavigation().moveTo(player, 1.1D);
-                    }
+                    if (brownie.isStaying()) brownie.getNavigation().stop();
+                    else brownie.getNavigation().moveTo(player, 1.1D);
                     brownie.setMood(BrownieEntity.MOOD_HAPPY);
                     player.sendSystemMessage(Component.translatable(brownie.isStaying()
                             ? "message.brownie.mode.stay" : "message.brownie.mode.follow"));
                 }
-                case 1 -> player.sendSystemMessage(Component.translatable(
-                        "message.brownie.bond.current", brownie.getBond(),
-                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
-                case 2 -> player.sendSystemMessage(Component.translatable(moodKey()));
-                case 3 -> {
-                    brownie.setCoatStyle((brownie.getCoatStyle() + 1) % 3);
-                    player.sendSystemMessage(Component.translatable(coatKey()));
-                }
-                case 4 -> {
+                case 1 -> {
                     brownie.setStaying(false);
                     brownie.getNavigation().moveTo(player, 1.25D);
                     brownie.setMood(BrownieEntity.MOOD_HAPPY);
                     player.sendSystemMessage(Component.translatable("message.brownie.call"));
                 }
-                case 5 -> feedFromHand(player);
+                case 2 -> feedFromHand(player);
+                case 3 -> {
+                    brownie.setCoatStyle((brownie.getCoatStyle() + 1) % 3);
+                    player.sendSystemMessage(Component.translatable(coatKey()));
+                }
+                case 4 -> player.sendSystemMessage(Component.translatable(moodKey()));
+                case 5 -> player.sendSystemMessage(Component.translatable(
+                        "message.brownie.bond.current", brownie.getBond(),
+                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
                 case 6 -> player.sendSystemMessage(Component.translatable("message.brownie.personality"));
+                case 7 -> player.sendSystemMessage(Component.translatable(favoriteTreatKey() + ".hint"));
+                case 8 -> player.closeContainer();
                 default -> {
-                    // The bag is already visible in the bottom row; other controls are informational.
+                    // The bond meter and status row are display-only.
                 }
             }
-
             refreshPanel();
             broadcastChanges();
-            return;
-        }
-
-        if (slotId >= BAG_START && slotId < BAG_START + BAG_SIZE) {
-            super.clicked(slotId, button, input, player);
             return;
         }
         super.clicked(slotId, button, input, player);
@@ -212,12 +233,14 @@ public final class BrownieControlMenu extends ChestMenu {
             player.sendSystemMessage(Component.translatable("message.brownie.bond.max"));
             return;
         }
-        int gained = brownie.increaseBond(value);
-        if (gained > 0 && !player.getAbilities().instabuild) {
-            held.shrink(1);
-        }
+
+        boolean favorite = brownie.isFavoriteTreat(held);
+        int gain = favorite ? value + Math.max(2, value / 2) : value;
+        brownie.increaseBond(gain);
+        if (!player.getAbilities().instabuild) held.shrink(1);
         brownie.setMood(BrownieEntity.MOOD_HAPPY);
-        player.sendSystemMessage(Component.translatable("message.brownie.feed",
+        player.sendSystemMessage(Component.translatable(
+                favorite ? "message.brownie.feed.favorite" : "message.brownie.feed",
                 brownie.getBond(),
                 Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
     }
@@ -241,8 +264,31 @@ public final class BrownieControlMenu extends ChestMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Shift-click is disabled for now so decorative control items can never enter the bag.
-        return ItemStack.EMPTY;
+        if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+        if (!slot.hasItem()) return ItemStack.EMPTY;
+
+        ItemStack source = slot.getItem();
+        ItemStack original = source.copy();
+
+        if (index < BAG_START) {
+            return ItemStack.EMPTY;
+        } else if (index < BAG_START + BAG_SIZE) {
+            if (!this.moveItemStackTo(source, BAG_START + BAG_SIZE, this.slots.size(), true)) {
+                return ItemStack.EMPTY;
+            }
+        } else {
+            if (!this.moveItemStackTo(source, BAG_START, BAG_START + BAG_SIZE, false)) {
+                return ItemStack.EMPTY;
+            }
+        }
+
+        if (source.isEmpty()) slot.set(ItemStack.EMPTY);
+        else slot.setChanged();
+
+        if (source.getCount() == original.getCount()) return ItemStack.EMPTY;
+        slot.onTake(player, source);
+        return original;
     }
 
     @Override

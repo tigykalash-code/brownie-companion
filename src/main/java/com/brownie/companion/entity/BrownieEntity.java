@@ -11,6 +11,8 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.brownie.companion.menu.BrownieControlMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.BlockPos;
@@ -25,15 +27,18 @@ import java.util.UUID;
  * Brownie's entity-owned storage, persistent identity and synchronized personality/bond.
  */
 public final class BrownieEntity extends Horse {
-    private static final int STORAGE_SIZE = 9;
+    private static final int STORAGE_SIZE = 27;
     private static final String LEGACY_STAY_TAG = "brownie_mode_stay";
     public static final int MAX_BOND = 100;
+    public static final int FAVORITE_TREAT_COUNT = 5;
 
     private static final EntityDataAccessor<Integer> DATA_COAT_STYLE =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_MOOD =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BOND =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_FAVORITE_TREAT =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
@@ -77,6 +82,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_COAT_STYLE, 0);
         builder.define(DATA_MOOD, MOOD_CALM);
         builder.define(DATA_BOND, 0);
+        builder.define(DATA_FAVORITE_TREAT, 3);
         builder.define(DATA_PLAYFUL, false);
     }
 
@@ -372,6 +378,26 @@ public final class BrownieEntity extends Horse {
         return this.entityData.get(DATA_BOND);
     }
 
+    /** Favorite treat: 0 wheat, 1 carrot, 2 sugar, 3 apple, 4 golden carrot. */
+    public int getFavoriteTreat() {
+        return this.entityData.get(DATA_FAVORITE_TREAT);
+    }
+
+    public void setFavoriteTreat(int favoriteTreat) {
+        this.entityData.set(DATA_FAVORITE_TREAT,
+                Math.max(0, Math.min(FAVORITE_TREAT_COUNT - 1, favoriteTreat)));
+    }
+
+    public boolean isFavoriteTreat(ItemStack stack) {
+        return switch (this.getFavoriteTreat()) {
+            case 0 -> stack.is(Items.WHEAT);
+            case 1 -> stack.is(Items.CARROT);
+            case 2 -> stack.is(Items.SUGAR);
+            case 4 -> stack.is(Items.GOLDEN_CARROT);
+            default -> stack.is(Items.APPLE);
+        };
+    }
+
     public void setBond(int bond) {
         this.entityData.set(DATA_BOND, Math.max(0, Math.min(MAX_BOND, bond)));
     }
@@ -416,6 +442,7 @@ public final class BrownieEntity extends Horse {
         output.putInt("BrownieCoatStyle", this.getCoatStyle());
         output.putInt("BrownieMood", this.getMood());
         output.putInt("BrownieBond", this.getBond());
+        output.putInt("BrownieFavoriteTreat", this.getFavoriteTreat());
         ContainerHelper.saveAllItems(output.child("BrownieStorage"), this.storage.getItems(), true);
     }
 
@@ -437,6 +464,8 @@ public final class BrownieEntity extends Horse {
         this.setCoatStyle(input.getIntOr("BrownieCoatStyle", 0));
         this.setMood(input.getIntOr("BrownieMood", MOOD_CALM));
         this.setBond(input.getIntOr("BrownieBond", 0));
+        // Old worlds without this field keep a predictable apple preference.
+        this.setFavoriteTreat(input.getIntOr("BrownieFavoriteTreat", 3));
         this.storage.clearContent();
         ContainerHelper.loadAllItems(input.childOrEmpty("BrownieStorage"), this.storage.getItems());
     }
