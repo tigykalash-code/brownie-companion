@@ -12,6 +12,8 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
+import java.util.Map;
+
 /** Minecraft-native 52-cuboid Brownie rig converted from the supplied OBJ. */
 public final class BrownieModel extends EntityModel<BrownieRenderState> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
