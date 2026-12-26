@@ -40,6 +40,8 @@ public final class BrownieEntity extends Horse {
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FAVORITE_TREAT =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_CLEANLINESS =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -83,6 +85,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_MOOD, MOOD_CALM);
         builder.define(DATA_BOND, 0);
         builder.define(DATA_FAVORITE_TREAT, 3);
+        builder.define(DATA_CLEANLINESS, 100);
         builder.define(DATA_PLAYFUL, false);
     }
 
@@ -93,6 +96,9 @@ public final class BrownieEntity extends Horse {
     @Override
     public void tick() {
         super.tick();
+        if (!this.level().isClientSide() && this.tickCount % 6000 == 0 && this.getCleanliness() > 0) {
+            this.setCleanliness(this.getCleanliness() - 5);
+        }
         if (!this.level().isClientSide() && this.playfulTicks > 0 && --this.playfulTicks == 0) {
             this.setPlayful(false);
         }
@@ -374,6 +380,15 @@ public final class BrownieEntity extends Horse {
         this.entityData.set(DATA_MOOD, Math.max(MOOD_CALM, Math.min(MOOD_SLEEPY, mood)));
     }
 
+    /** Cleanliness is slowly lost over time and restored by brushing. */
+    public int getCleanliness() {
+        return this.entityData.get(DATA_CLEANLINESS);
+    }
+
+    public void setCleanliness(int cleanliness) {
+        this.entityData.set(DATA_CLEANLINESS, Math.max(0, Math.min(100, cleanliness)));
+    }
+
     public int getBond() {
         return this.entityData.get(DATA_BOND);
     }
@@ -443,6 +458,7 @@ public final class BrownieEntity extends Horse {
         output.putInt("BrownieMood", this.getMood());
         output.putInt("BrownieBond", this.getBond());
         output.putInt("BrownieFavoriteTreat", this.getFavoriteTreat());
+        output.putInt("BrownieCleanliness", this.getCleanliness());
         ContainerHelper.saveAllItems(output.child("BrownieStorage"), this.storage.getItems(), true);
     }
 
@@ -466,6 +482,7 @@ public final class BrownieEntity extends Horse {
         this.setBond(input.getIntOr("BrownieBond", 0));
         // Old worlds without this field keep a predictable apple preference.
         this.setFavoriteTreat(input.getIntOr("BrownieFavoriteTreat", 3));
+        this.setCleanliness(input.getIntOr("BrownieCleanliness", 100));
         this.storage.clearContent();
         ContainerHelper.loadAllItems(input.childOrEmpty("BrownieStorage"), this.storage.getItems());
     }

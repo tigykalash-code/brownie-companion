@@ -67,5 +67,9 @@
   "menu.brownie.favorite.apple.hint": "Brownie especially likes apples.",
   "menu.brownie.favorite.golden_carrot.hint": "Brownie especially likes golden carrots.",
   "message.brownie.feed.favorite": "Brownie loves this treat! Bond: %1$s/100 — %2$s. Favorite treats give extra bond.",
-  "menu.brownie.close.hint": "Press Esc to close this menu."
+  "menu.brownie.close.hint": "Press Esc to close this menu.",
+  "menu.brownie.cleanliness_value": "Cleanliness: %1$s/100 — brush to groom",
+  "message.brownie.groomed": "You gently brush Brownie. Cleanliness: %1$s/100. Your bond has grown a little.",
+  "message.brownie.clean.max": "Brownie is already clean and well-groomed!",
+  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the bag, Shift+right-click to switch modes. Offer favorite treats and remember to groom Brownie with a brush."
 }

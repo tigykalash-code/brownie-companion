@@ -63,7 +63,7 @@ public final class BrownieCompanion implements ModInitializer {
             int treatValue = getTreatValue(heldItem);
 
             if (world.isClientSide()) {
-                return heldItem.isEmpty() || treatValue > 0
+                return heldItem.isEmpty() || treatValue > 0 || heldItem.is(Items.BRUSH)
                         ? InteractionResult.SUCCESS
                         : InteractionResult.PASS;
             }
@@ -73,11 +73,16 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             if (!brownie.isOwnedBy(serverPlayer)) {
-                if (heldItem.isEmpty() || treatValue > 0) {
+                if (heldItem.isEmpty() || treatValue > 0 || heldItem.is(Items.BRUSH)) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.brownie.not_owner"));
                     return InteractionResult.SUCCESS;
                 }
                 return InteractionResult.PASS;
+            }
+
+            if (heldItem.is(Items.BRUSH)) {
+                groomBrownie(serverPlayer, brownie);
+                return InteractionResult.SUCCESS;
             }
 
             if (treatValue > 0) {
@@ -118,6 +123,20 @@ public final class BrownieCompanion implements ModInitializer {
         if (stack.is(Items.CARROT)) return 3;
         if (stack.is(Items.WHEAT)) return 2;
         return 0;
+    }
+
+    private static void groomBrownie(ServerPlayer player, BrownieEntity brownie) {
+        if (brownie.getCleanliness() >= 100) {
+            player.sendSystemMessage(Component.translatable("message.brownie.clean.max"));
+            return;
+        }
+
+        brownie.setCleanliness(brownie.getCleanliness() + 25);
+        brownie.increaseBond(1);
+        brownie.setMood(BrownieEntity.MOOD_HAPPY);
+        player.sendSystemMessage(Component.translatable(
+                "message.brownie.groomed", brownie.getCleanliness()
+        ));
     }
 
     private static void feedBrownie(ServerPlayer player, BrownieEntity brownie,

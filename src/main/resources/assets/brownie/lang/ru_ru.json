@@ -67,5 +67,9 @@
   "menu.brownie.favorite.apple.hint": "Брауни особенно любит яблоки.",
   "menu.brownie.favorite.golden_carrot.hint": "Брауни особенно любит золотую морковь.",
   "message.brownie.feed.favorite": "Брауни обожает это угощение! Привязанность: %1$s/100 — %2$s. Любимая еда даёт больше дружбы.",
-  "menu.brownie.close.hint": "Нажми Esc, чтобы закрыть меню."
+  "menu.brownie.close.hint": "Нажми Esc, чтобы закрыть меню.",
+  "menu.brownie.cleanliness_value": "Чистота: %1$s/100 — уход щёткой",
+  "message.brownie.groomed": "Ты аккуратно расчёсываешь Брауни. Чистота: %1$s/100. Привязанность немного выросла.",
+  "message.brownie.clean.max": "Брауни уже чистый и ухоженный!",
+  "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ открывает его сумку, Shift+ПКМ переключает режим. Угощай его любимой едой и иногда ухаживай за ним щёткой."
 }

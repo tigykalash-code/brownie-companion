@@ -106,9 +106,8 @@ public final class BrownieControlMenu extends ChestMenu {
         panel.setItem(23, named(favoriteTreatItem(), favoriteTreatKey()));
         panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
         panel.setItem(25, named(habitItem(), habitKey()));
-        panel.setItem(26, named(Items.GOLD_INGOT,
-                Component.translatable("message.brownie.bond.current", bond,
-                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
+        panel.setItem(26, named(Items.BRUSH,
+                Component.translatable("menu.brownie.cleanliness_value", brownie.getCleanliness())));
     }
 
     private Item moodItem() {
