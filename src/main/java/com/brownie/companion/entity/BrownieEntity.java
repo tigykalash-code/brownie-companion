@@ -76,6 +76,15 @@ public final class BrownieEntity extends Horse {
     public static final int WEATHER_SNOW = 3;
     private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_TRICK =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PLAY_REQUEST =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
+
+    public static final int TRICK_NONE = 0;
+    public static final int TRICK_BOW = 1;
+    public static final int TRICK_TWIRL = 2;
+    public static final int TRICK_HOP = 3;
 
     public static final int MOOD_CALM = 0;
     public static final int MOOD_CURIOUS = 1;
@@ -120,6 +129,16 @@ public final class BrownieEntity extends Horse {
     private int fetchTicksRemaining;
     private int nextFetchGameTick;
     private ItemEntity fetchBall;
+    private int trickTicks;
+    private int nextTrickTick;
+    private int trickSequence;
+    private int trickPraiseUntilTick;
+    private int nextPlayRequestCheckTick;
+    private int nextPlayRequestTick;
+    private int playRequestUntilTick;
+    private int gamesPlayed;
+    private int tricksPerformed;
+    private int tricksPraised;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -148,6 +167,8 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_SHELTERING, false);
         builder.define(DATA_DAY_RESTING, false);
         builder.define(DATA_PLAYFUL, false);
+        builder.define(DATA_TRICK, TRICK_NONE);
+        builder.define(DATA_PLAY_REQUEST, false);
     }
 
     /**
@@ -184,6 +205,9 @@ public final class BrownieEntity extends Horse {
             }
             if (this.groomingTicks > 0 && --this.groomingTicks == 0) {
                 this.entityData.set(DATA_GROOMING, false);
+            }
+            if (this.entityData.get(DATA_PLAY_REQUEST) && this.tickCount >= this.playRequestUntilTick) {
+                this.entityData.set(DATA_PLAY_REQUEST, false);
             }
         }
         if (!this.level().isClientSide() && this.playfulTicks > 0 && --this.playfulTicks == 0) {
@@ -284,6 +308,8 @@ public final class BrownieEntity extends Horse {
             this.stopSeekingShelter();
             this.stopDayRest();
             this.cancelFetchGame();
+            this.cancelTrick();
+            this.entityData.set(DATA_PLAY_REQUEST, false);
             this.setPlayful(false);
             this.addTag(LEGACY_STAY_TAG);
         } else {
@@ -769,7 +795,8 @@ public final class BrownieEntity extends Horse {
 
     /** Starts a small fetch game. The slime ball is a temporary world item, not consumed from the owner. */
     public boolean startFetchGame(Player owner) {
-        if (this.fetchPhase != FETCH_IDLE || this.isStaying() || this.isNightTime()
+        if (this.fetchPhase != FETCH_IDLE || this.getCurrentTrick() != TRICK_NONE
+                || this.isStaying() || this.isNightTime()
                 || this.getWeatherReaction() != WEATHER_CLEAR
                 || this.isGrooming() || this.isSeekingShelter() || this.isDayResting()
                 || this.isExploring() || this.isObservingPlants()
@@ -790,6 +817,7 @@ public final class BrownieEntity extends Horse {
         }
 
         this.fetchBall = ball;
+        this.entityData.set(DATA_PLAY_REQUEST, false);
         this.fetchPhase = FETCH_SEEK_BALL;
         this.fetchTicksRemaining = 60;
         this.nextFetchGameTick = this.tickCount + 1200;
@@ -836,6 +864,7 @@ public final class BrownieEntity extends Horse {
 
         if (this.distanceToSqr(owner) <= 9.0D) {
             this.cancelFetchGame();
+            this.gamesPlayed++;
             this.increaseBond(2);
             this.setMood(MOOD_HAPPY);
             owner.sendSystemMessage(Component.translatable("message.brownie.play.completed",
@@ -858,6 +887,152 @@ public final class BrownieEntity extends Horse {
         this.setPlayful(false);
         this.getNavigation().stop();
     }
+
+    public int getCurrentTrick() {
+        return this.entityData.get(DATA_TRICK);
+    }
+
+    public boolean isAwaitingTrickPraise() {
+        return this.getCurrentTrick() == TRICK_NONE
+                && this.tricksPerformed > this.tricksPraised
+                && this.tickCount < this.trickPraiseUntilTick;
+    }
+
+    public int getNextTrickType() {
+        int unlocked = this.getBond() >= 50 ? 3 : this.getBond() >= 25 ? 2 : 1;
+        return this.trickSequence % unlocked + 1;
+    }
+
+    public String getTrickNameKey(int trick) {
+        return switch (trick) {
+            case TRICK_TWIRL -> "message.brownie.trick.name.twirl";
+            case TRICK_HOP -> "message.brownie.trick.name.hop";
+            default -> "message.brownie.trick.name.bow";
+        };
+    }
+
+    public String getNextTrickNameKey() {
+        return this.getTrickNameKey(this.getNextTrickType());
+    }
+
+    /** Starts the next learned trick. Higher bond unlocks twirling and hopping. */
+    public boolean performNextTrick(Player owner) {
+        if (this.getCurrentTrick() != TRICK_NONE || this.fetchPhase != FETCH_IDLE
+                || this.isStaying() || this.isNightTime()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || this.isGrooming() || this.isSeekingShelter() || this.isDayResting()
+                || this.isExploring() || this.isObservingPlants() || this.isPlayful()
+                || this.distanceToSqr(owner) > 64.0D || !this.onGround()
+                || this.tickCount < this.nextTrickTick) {
+            return false;
+        }
+
+        int trick = this.getNextTrickType();
+        int unlocked = this.getBond() >= 50 ? 3 : this.getBond() >= 25 ? 2 : 1;
+        this.trickSequence = trick % unlocked;
+        this.entityData.set(DATA_TRICK, trick);
+        this.entityData.set(DATA_PLAY_REQUEST, false);
+        this.trickTicks = 60;
+        this.nextTrickTick = this.tickCount + 80;
+        this.trickPraiseUntilTick = 0;
+        this.setPlayful(true);
+        this.playfulTicks = 70;
+        this.setMood(MOOD_HAPPY);
+        this.getNavigation().stop();
+        this.getLookControl().setLookAt(owner, 30.0F, 20.0F);
+        return true;
+    }
+
+    /** Keeps a trick animation active and opens a short praise window when it ends. */
+    public boolean tickTrick(Player owner) {
+        if (this.getCurrentTrick() == TRICK_NONE) {
+            return false;
+        }
+        if (this.isStaying() || this.isNightTime()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || owner.level() != this.level() || this.distanceToSqr(owner) > 100.0D) {
+            this.cancelTrick();
+            return false;
+        }
+
+        this.getNavigation().stop();
+        this.getLookControl().setLookAt(owner, 30.0F, 20.0F);
+        this.trickTicks -= 10;
+        if (this.trickTicks <= 0) {
+            this.entityData.set(DATA_TRICK, TRICK_NONE);
+            this.tricksPerformed++;
+            this.trickPraiseUntilTick = this.tickCount + 200;
+            this.setPlayful(false);
+            this.setMood(MOOD_HAPPY);
+            owner.sendSystemMessage(Component.translatable("message.brownie.trick.finished"));
+        }
+        return true;
+    }
+
+    public void cancelTrick() {
+        this.entityData.set(DATA_TRICK, TRICK_NONE);
+        this.trickTicks = 0;
+        this.setPlayful(false);
+    }
+
+    public boolean praiseTrick(Player owner) {
+        if (!this.isAwaitingTrickPraise() || this.distanceToSqr(owner) > 64.0D) {
+            return false;
+        }
+        this.tricksPraised++;
+        this.trickPraiseUntilTick = 0;
+        this.increaseBond(2);
+        this.setMood(MOOD_HAPPY);
+        owner.sendSystemMessage(Component.translatable("message.brownie.trick.praised",
+                this.getBond()));
+        return true;
+    }
+
+    public boolean isRequestingPlay() {
+        return this.entityData.get(DATA_PLAY_REQUEST)
+                && this.tickCount < this.playRequestUntilTick;
+    }
+
+    /** Brownie occasionally invites a nearby owner to play, with temperament-based odds. */
+    public boolean tryRequestPlay(Player owner) {
+        if (this.getBond() < 25 || this.isStaying() || this.isNightTime()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || this.isGrooming() || this.isSeekingShelter() || this.isDayResting()
+                || this.isExploring() || this.isObservingPlants() || this.isPlayful()
+                || this.isPlayingFetch() || this.getCurrentTrick() != TRICK_NONE
+                || this.distanceToSqr(owner) > 64.0D
+                || this.tickCount < this.nextPlayRequestTick
+                || this.tickCount < this.nextPlayRequestCheckTick
+                || this.tickCount % 200 != 0) {
+            return false;
+        }
+
+        this.nextPlayRequestCheckTick = this.tickCount + 600;
+        int chance = switch (this.getPersonality()) {
+            case PERSONALITY_PLAYFUL -> 45;
+            case PERSONALITY_AFFECTIONATE -> 28;
+            case PERSONALITY_CURIOUS -> 16;
+            case PERSONALITY_CAUTIOUS -> 8;
+            case PERSONALITY_SLEEPY -> 5;
+            default -> 12;
+        };
+        if (this.getRandom().nextInt(100) >= chance) {
+            return false;
+        }
+
+        this.nextPlayRequestTick = this.tickCount + 2400;
+        this.playRequestUntilTick = this.tickCount + 300;
+        this.entityData.set(DATA_PLAY_REQUEST, true);
+        this.playfulTicks = 60;
+        this.setPlayful(true);
+        this.setMood(MOOD_HAPPY);
+        owner.sendSystemMessage(Component.translatable("message.brownie.play.request"));
+        return true;
+    }
+
+    public int getGamesPlayed() { return this.gamesPlayed; }
+    public int getTricksPerformed() { return this.tricksPerformed; }
+    public int getTricksPraised() { return this.tricksPraised; }
 
     public boolean isPlayful() {
         return this.entityData.get(DATA_PLAYFUL);
@@ -1144,6 +1319,10 @@ public final class BrownieEntity extends Horse {
         output.putInt("BrownieFavoriteTreat", this.getFavoriteTreat());
         output.putInt("BrowniePersonality", this.getPersonality());
         output.putInt("BrownieFavoriteHabitat", this.favoriteHabitat);
+        output.putInt("BrownieGamesPlayed", this.gamesPlayed);
+        output.putInt("BrownieTricksPerformed", this.tricksPerformed);
+        output.putInt("BrownieTricksPraised", this.tricksPraised);
+        output.putInt("BrownieTrickSequence", this.trickSequence);
         output.putInt("BrownieCleanliness", this.getCleanliness());
         if (this.hasFavoriteRestSpot()) {
             output.putBoolean("BrownieHasFavoriteRestSpot", true);
@@ -1180,6 +1359,15 @@ public final class BrownieEntity extends Horse {
         int savedHabitat = input.getIntOr("BrownieFavoriteHabitat", HABITAT_UNDECIDED);
         this.favoriteHabitat = savedHabitat >= 0 && savedHabitat < HABITAT_COUNT
                 ? savedHabitat : HABITAT_UNDECIDED;
+        this.gamesPlayed = Math.max(0, input.getIntOr("BrownieGamesPlayed", 0));
+        this.tricksPerformed = Math.max(0, input.getIntOr("BrownieTricksPerformed", 0));
+        this.tricksPraised = Math.max(0, Math.min(this.tricksPerformed,
+                input.getIntOr("BrownieTricksPraised", 0)));
+        this.trickSequence = Math.max(0, input.getIntOr("BrownieTrickSequence", 0));
+        this.entityData.set(DATA_TRICK, TRICK_NONE);
+        this.entityData.set(DATA_PLAY_REQUEST, false);
+        this.trickTicks = 0;
+        this.trickPraiseUntilTick = 0;
         this.observedHabitat = HABITAT_UNDECIDED;
         this.habitatExposureTicks = 0;
         this.currentHabitat = HABITAT_OPEN_FIELDS;

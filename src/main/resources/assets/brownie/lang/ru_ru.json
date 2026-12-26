@@ -109,5 +109,20 @@
   "message.brownie.play.unavailable": "Сейчас Брауни не может играть. Подойди ближе, дождись хорошей погоды и попробуй позже.",
   "message.brownie.play.cancelled": "Игра с мячиком прервалась. Попробуем ещё раз позже!",
   "message.brownie.play.completed": "Брауни принёс мячик обратно! Вы отлично поиграли. Привязанность: %1$s/100.",
-  "menu.brownie.habit.fetch": "Брауни играет с мячиком и возвращается к хозяину"
+  "menu.brownie.habit.fetch": "Брауни играет с мячиком и возвращается к хозяину",
+  "menu.brownie.trick.perform": "Попросить выполнить трюк: %1$s",
+  "menu.brownie.trick.praise": "Похвалить Брауни за трюк",
+  "message.brownie.trick.name.bow": "Поклон",
+  "message.brownie.trick.name.twirl": "Поворот",
+  "message.brownie.trick.name.hop": "Прыжок",
+  "message.brownie.trick.started": "Брауни готовится выполнить трюк: %1$s!",
+  "message.brownie.trick.finished": "Брауни закончил трюк и ждёт твоей похвалы.",
+  "message.brownie.trick.praised": "Брауни очень рад похвале! Привязанность: %1$s/100.",
+  "message.brownie.trick.praise_expired": "Момент для похвалы уже прошёл. Попроси Брауни повторить трюк.",
+  "message.brownie.trick.unavailable": "Сейчас Брауни не может выполнить трюк. Подойди ближе и попробуй позже.",
+  "message.brownie.play.request": "Брауни подходит к тебе и приглашает поиграть! Открой его сумку и нажми кнопку игры.",
+  "menu.brownie.habit.trick": "Брауни показывает выученный трюк",
+  "menu.brownie.habit.request": "Брауни просит поиграть с ним",
+  "menu.brownie.history_value": "История: игр %1$s · трюков %2$s · похвал %3$s",
+  "message.brownie.history": "Ваши занятия: завершённых игр с мячиком — %1$s, выполненных трюков — %2$s, похвал — %3$s."
 }

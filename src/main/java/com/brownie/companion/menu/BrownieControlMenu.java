@@ -82,7 +82,8 @@ public final class BrownieControlMenu extends ChestMenu {
         panel.setItem(6, named(personalityItem(), Component.translatable(
                 "menu.brownie.personality_value", Component.translatable(brownie.getPersonalityNameKey()))));
         panel.setItem(7, named(Items.SLIME_BALL, "menu.brownie.play.fetch"));
-        panel.setItem(8, named(Items.BARRIER, "menu.brownie.close"));
+        panel.setItem(8, named(brownie.isAwaitingTrickPraise() ? Items.CAKE : Items.NOTE_BLOCK,
+                trickActionLabel()));
 
         // Row 2 — bond meter.
         int bond = brownie.getBond();
@@ -106,10 +107,19 @@ public final class BrownieControlMenu extends ChestMenu {
                 brownie.isStaying() ? "menu.brownie.state_home" : "menu.brownie.state_follow"));
         panel.setItem(22, named(habitatItem(), habitatLabel()));
         panel.setItem(23, named(favoriteTreatItem(), favoriteTreatKey()));
-        panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
+        panel.setItem(24, named(Items.BOOK, Component.translatable(
+                "menu.brownie.history_value", brownie.getGamesPlayed(),
+                brownie.getTricksPerformed(), brownie.getTricksPraised())));
         panel.setItem(25, named(habitItem(), habitLabel()));
         panel.setItem(26, named(Items.BRUSH,
                 Component.translatable("menu.brownie.cleanliness_value", brownie.getCleanliness())));
+    }
+
+    private Component trickActionLabel() {
+        return brownie.isAwaitingTrickPraise()
+                ? Component.translatable("menu.brownie.trick.praise")
+                : Component.translatable("menu.brownie.trick.perform",
+                        Component.translatable(brownie.getNextTrickNameKey()));
     }
 
     private Item habitatItem() {
@@ -189,6 +199,8 @@ public final class BrownieControlMenu extends ChestMenu {
 
     private Item habitItem() {
         if (brownie.isPlayingFetch()) return Items.SLIME_BALL;
+        if (brownie.getCurrentTrick() != BrownieEntity.TRICK_NONE) return Items.NOTE_BLOCK;
+        if (brownie.isRequestingPlay()) return Items.SLIME_BALL;
         if (brownie.isDayResting()) return Items.BED.red();
         if (brownie.isSeekingShelter()) return Items.OAK_LEAVES;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return Items.BELL;
@@ -218,6 +230,8 @@ public final class BrownieControlMenu extends ChestMenu {
 
     private String habitKey() {
         if (brownie.isPlayingFetch()) return "menu.brownie.habit.fetch";
+        if (brownie.getCurrentTrick() != BrownieEntity.TRICK_NONE) return "menu.brownie.habit.trick";
+        if (brownie.isRequestingPlay()) return "menu.brownie.habit.request";
         if (brownie.isDayResting()) return "menu.brownie.habit.day_rest";
         if (brownie.isSeekingShelter()) return "menu.brownie.habit.shelter";
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return "menu.brownie.habit.thunder";
@@ -275,7 +289,20 @@ public final class BrownieControlMenu extends ChestMenu {
                                 Component.translatable(brownie.getFavoriteHabitatNameKey()))
                         : Component.translatable("message.brownie.habitat.learning",
                                 Component.translatable(brownie.getCurrentHabitatNameKey())));
-                case 8 -> player.sendSystemMessage(Component.translatable("menu.brownie.close.hint"));
+                case 8 -> {
+                    if (brownie.isAwaitingTrickPraise()) {
+                        if (!brownie.praiseTrick(player)) {
+                            player.sendSystemMessage(Component.translatable("message.brownie.trick.praise_expired"));
+                        }
+                    } else if (brownie.performNextTrick(player)) {
+                        player.sendSystemMessage(Component.translatable("message.brownie.trick.started",
+                                Component.translatable(brownie.getTrickNameKey(brownie.getCurrentTrick()))));
+                    } else {
+                        player.sendSystemMessage(Component.translatable("message.brownie.trick.unavailable"));
+                    }
+                }
+                case 24 -> player.sendSystemMessage(Component.translatable("message.brownie.history",
+                        brownie.getGamesPlayed(), brownie.getTricksPerformed(), brownie.getTricksPraised()));
                 case 25 -> {
                     BlockPos spot = brownie.getFavoriteRestSpot();
                     player.sendSystemMessage(spot == null

@@ -246,6 +246,37 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
             this.frontRightLeg.xRot = -0.24F - bounce * 0.10F;
         }
 
+        switch (state.trick) {
+            case BrownieEntity.TRICK_BOW -> {
+                this.head.xRot += 0.48F + Mth.sin(idle * 0.18F) * 0.025F;
+                this.body.y = 0.025F;
+                this.frontLeftLeg.xRot = 0.12F;
+                this.frontRightLeg.xRot = 0.12F;
+                this.tail.yRot *= 0.35F;
+            }
+            case BrownieEntity.TRICK_TWIRL -> {
+                float turn = Mth.sin(idle * 0.36F);
+                this.head.yRot += turn * 0.62F;
+                this.head.zRot = turn * 0.12F;
+                this.tail.yRot += turn * 0.42F;
+                this.frontLeftLeg.xRot = -0.18F + turn * 0.10F;
+                this.backRightLeg.xRot = 0.16F - turn * 0.08F;
+            }
+            case BrownieEntity.TRICK_HOP -> {
+                float hop = Math.abs(Mth.sin(idle * 0.34F));
+                this.body.y = -0.12F - hop * 0.12F;
+                this.head.xRot -= 0.12F + hop * 0.08F;
+                this.frontLeftLeg.xRot = -0.34F + hop * 0.10F;
+                this.frontRightLeg.xRot = -0.34F - hop * 0.10F;
+                this.backLeftLeg.xRot = 0.14F;
+                this.backRightLeg.xRot = 0.14F;
+                this.tail.xRot -= 0.10F;
+            }
+            default -> {
+                // No trick is currently being performed.
+            }
+        }
+
         if (state.dayResting && !state.grooming) {
             float breathing = Mth.sin(idle * 0.055F);
             this.body.y = 0.045F + breathing * 0.014F;

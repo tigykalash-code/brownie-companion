@@ -109,5 +109,20 @@
   "message.brownie.play.unavailable": "Brownie cannot play right now. Come closer, wait for clear weather and try again later.",
   "message.brownie.play.cancelled": "The fetch game was interrupted. Let's try again another time!",
   "message.brownie.play.completed": "Brownie brought the ball back! You had a lovely game. Bond: %1$s/100.",
-  "menu.brownie.habit.fetch": "Brownie is fetching the ball and returning to the owner"
+  "menu.brownie.habit.fetch": "Brownie is fetching the ball and returning to the owner",
+  "menu.brownie.trick.perform": "Ask Brownie to perform: %1$s",
+  "menu.brownie.trick.praise": "Praise Brownie for the trick",
+  "message.brownie.trick.name.bow": "Bow",
+  "message.brownie.trick.name.twirl": "Twirl",
+  "message.brownie.trick.name.hop": "Hop",
+  "message.brownie.trick.started": "Brownie is getting ready to perform: %1$s!",
+  "message.brownie.trick.finished": "Brownie finished the trick and is waiting for your praise.",
+  "message.brownie.trick.praised": "Brownie is delighted by your praise! Bond: %1$s/100.",
+  "message.brownie.trick.praise_expired": "The praise moment has passed. Ask Brownie to perform again.",
+  "message.brownie.trick.unavailable": "Brownie cannot perform a trick right now. Come closer and try again later.",
+  "message.brownie.play.request": "Brownie comes over and invites you to play! Open the bag and press the play button.",
+  "menu.brownie.habit.trick": "Brownie is showing a learned trick",
+  "menu.brownie.habit.request": "Brownie is asking to play",
+  "menu.brownie.history_value": "History: games %1$s · tricks %2$s · praises %3$s",
+  "message.brownie.history": "Your activities: completed fetch games — %1$s, tricks performed — %2$s, praises — %3$s."
 }

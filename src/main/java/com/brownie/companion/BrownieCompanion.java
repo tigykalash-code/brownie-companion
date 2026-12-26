@@ -446,6 +446,9 @@ public final class BrownieCompanion implements ModInitializer {
             if (brownie.tickFetchGame(player)) {
                 continue;
             }
+            if (brownie.tickTrick(player)) {
+                continue;
+            }
 
             // During a thunderstorm, Brownie prefers to stay close to the owner.
             // A strong bond turns that anxious moment into a calmer one nearby.
@@ -496,7 +499,10 @@ public final class BrownieCompanion implements ModInitializer {
             if (brownie.tryVisitFavoriteRestSpot(player)) {
                 continue;
             }
-            brownie.tryStartPlayfulMoment(player);
+            if (!brownie.isPlayful()) {
+                brownie.tryStartPlayfulMoment(player);
+            }
+            brownie.tryRequestPlay(player);
 
             double lookRangeSquared = brownie.getBond() >= 50 ? 144.0D : 64.0D;
             if (distanceSquared < lookRangeSquared
