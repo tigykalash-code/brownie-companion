@@ -130,10 +130,13 @@ public final class BrownieCompanion implements ModInitializer {
             player.sendSystemMessage(Component.translatable("message.brownie.clean.max"));
             return;
         }
+        if (!brownie.startGrooming(player)) {
+            player.sendSystemMessage(Component.translatable("message.brownie.grooming.wait"));
+            return;
+        }
 
         brownie.setCleanliness(brownie.getCleanliness() + 25);
         brownie.increaseBond(1);
-        brownie.setMood(BrownieEntity.MOOD_HAPPY);
         player.sendSystemMessage(Component.translatable(
                 "message.brownie.groomed", brownie.getCleanliness()
         ));
@@ -423,6 +426,11 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             brownie.reactToOwner(player);
+
+            if (brownie.isGrooming()) {
+                brownie.getNavigation().stop();
+                continue;
+            }
 
             if (brownie.isStaying()) {
                 brownie.stopExploration();

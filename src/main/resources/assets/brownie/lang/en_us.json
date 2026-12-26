@@ -70,5 +70,7 @@
   "menu.brownie.close.hint": "Press Esc to close this menu.",
   "menu.brownie.cleanliness_value": "Cleanliness: %1$s/100 — brush to groom",
   "message.brownie.groomed": "You gently brush Brownie. Cleanliness: %1$s/100. Your bond has grown a little.",
-  "message.brownie.clean.max": "Brownie is already clean and well-groomed!"
+  "message.brownie.clean.max": "Brownie is already clean and well-groomed!",
+  "menu.brownie.habit.grooming": "Brownie is enjoying being brushed",
+  "message.brownie.grooming.wait": "Give Brownie a moment before brushing again."
 }

@@ -157,6 +157,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private Item habitItem() {
+        if (brownie.isGrooming()) return Items.BRUSH;
         if (brownie.isPlayful()) return Items.SLIME_BALL;
         if (brownie.isObservingPlants()) return Items.POPPY;
         if (brownie.isExploring()) return Items.COMPASS;
@@ -165,6 +166,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private String habitKey() {
+        if (brownie.isGrooming()) return "menu.brownie.habit.grooming";
         if (brownie.isPlayful()) return "menu.brownie.habit.playful";
         if (brownie.isObservingPlants()) return "menu.brownie.habit.plants";
         if (brownie.isExploring()) return "menu.brownie.habit.exploring";

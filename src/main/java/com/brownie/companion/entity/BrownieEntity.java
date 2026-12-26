@@ -42,6 +42,8 @@ public final class BrownieEntity extends Horse {
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CLEANLINESS =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_GROOMING =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_PLAYFUL =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -64,6 +66,8 @@ public final class BrownieEntity extends Horse {
     private int nextPlantCheckTick;
     private int playfulTicks;
     private int nextPlayfulTick;
+    private int groomingTicks;
+    private int groomingCooldownTicks;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -86,6 +90,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_BOND, 0);
         builder.define(DATA_FAVORITE_TREAT, 3);
         builder.define(DATA_CLEANLINESS, 100);
+        builder.define(DATA_GROOMING, false);
         builder.define(DATA_PLAYFUL, false);
     }
 
@@ -96,8 +101,16 @@ public final class BrownieEntity extends Horse {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide() && this.tickCount % 6000 == 0 && this.getCleanliness() > 0) {
-            this.setCleanliness(this.getCleanliness() - 5);
+        if (!this.level().isClientSide()) {
+            if (this.tickCount % 6000 == 0 && this.getCleanliness() > 0) {
+                this.setCleanliness(this.getCleanliness() - 5);
+            }
+            if (this.groomingCooldownTicks > 0) {
+                this.groomingCooldownTicks--;
+            }
+            if (this.groomingTicks > 0 && --this.groomingTicks == 0) {
+                this.entityData.set(DATA_GROOMING, false);
+            }
         }
         if (!this.level().isClientSide() && this.playfulTicks > 0 && --this.playfulTicks == 0) {
             this.setPlayful(false);
@@ -333,6 +346,25 @@ public final class BrownieEntity extends Horse {
     public void stopPlantObservation() {
         this.plantFocus = null;
         this.plantInterestTicks = 0;
+    }
+
+    public boolean isGrooming() {
+        return this.entityData.get(DATA_GROOMING);
+    }
+
+    /** Starts a short grooming reaction and a brief anti-spam cooldown. */
+    public boolean startGrooming(Player owner) {
+        if (this.groomingCooldownTicks > 0 || this.isRemoved()) {
+            return false;
+        }
+
+        this.groomingTicks = 40;
+        this.groomingCooldownTicks = 60;
+        this.entityData.set(DATA_GROOMING, true);
+        this.setMood(MOOD_HAPPY);
+        this.getNavigation().stop();
+        this.getLookControl().setLookAt(owner, 30.0F, 20.0F);
+        return true;
     }
 
     public boolean isPlayful() {
