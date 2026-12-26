@@ -11,8 +11,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.MenuType;
+import com.brownie.companion.menu.BrownieControlMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -146,7 +145,7 @@ public final class BrownieEntity extends Horse {
 
         player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInventory, menuPlayer) ->
-                        new ChestMenu(MenuType.GENERIC_9x1, containerId, playerInventory, this.storage, 1),
+                        new BrownieControlMenu(containerId, playerInventory, menuPlayer, this),
                 Component.translatable("container.brownie.storage")
         ));
     }

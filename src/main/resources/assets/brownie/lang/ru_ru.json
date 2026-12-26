@@ -1,6 +1,6 @@
 {
   "entity.brownie.companion": "Брауни",
-  "container.brownie.storage": "Сумка Брауни",
+  "container.brownie.storage": "Брауни — управление и сумка",
   "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ открывает его сумку, Shift+ПКМ переключает режим. Угощай его яблоками, морковью, пшеницей, сахаром или золотой морковью.",
   "message.brownie.not_found": "Брауни не найден поблизости. Подойди ближе и попробуй снова.",
   "message.brownie.not_owner": "Брауни откликается только на своего хозяина.",
@@ -26,5 +26,23 @@
   "message.brownie.bond.stage.1": "Приятель",
   "message.brownie.bond.stage.2": "Друг",
   "message.brownie.bond.stage.3": "Лучший друг",
-  "entity.brownie.brownie": "Брауни"
+  "entity.brownie.brownie": "Брауни",
+  "menu.brownie.follow": "Переключить: следовать",
+  "menu.brownie.stay": "Переключить: остаться дома",
+  "menu.brownie.bond": "Привязанность — нажми для подробностей",
+  "menu.brownie.mood": "Настроение — нажми для подробностей",
+  "menu.brownie.coat": "Сменить расцветку",
+  "menu.brownie.call": "Позвать Брауни ближе",
+  "menu.brownie.feed": "Покормить предметом в руке",
+  "menu.brownie.personality": "Характер и привычки",
+  "menu.brownie.bag": "Личная сумка Брауни",
+  "menu.brownie.close_hint": "Управление Брауни",
+  "menu.brownie.bond_segment": "Шкала привязанности",
+  "menu.brownie.mood_value": "Текущее настроение",
+  "menu.brownie.stage_value": "Уровень дружбы",
+  "menu.brownie.coat_value": "Текущая расцветка",
+  "menu.brownie.state_home": "Сейчас остаётся дома",
+  "menu.brownie.state_follow": "Сейчас следует за тобой",
+  "message.brownie.feed_hint": "Возьми в руку яблоко, морковь, пшеницу, сахар или золотую морковь и нажми кнопку кормления.",
+  "message.brownie.personality": "Брауни любопытный и дружелюбный пони. Он радуется угощениям, осматривается и охотнее держится рядом с близким другом."
 }

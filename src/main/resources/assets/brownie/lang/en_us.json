@@ -1,6 +1,6 @@
 {
   "entity.brownie.companion": "Brownie",
-  "container.brownie.storage": "Brownie's Bag",
+  "container.brownie.storage": "Brownie — Controls & Bag",
   "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the bag, Shift+right-click to switch modes. Offer apples, carrots, wheat, sugar or golden carrots as treats.",
   "message.brownie.not_found": "Brownie was not found nearby. Move closer and try again.",
   "message.brownie.not_owner": "Brownie only responds to their owner.",
@@ -26,5 +26,23 @@
   "message.brownie.bond.stage.1": "Pal",
   "message.brownie.bond.stage.2": "Friend",
   "message.brownie.bond.stage.3": "Best friend",
-  "entity.brownie.brownie": "Brownie"
+  "entity.brownie.brownie": "Brownie",
+  "menu.brownie.follow": "Toggle: follow",
+  "menu.brownie.stay": "Toggle: stay at home",
+  "menu.brownie.bond": "Bond — click for details",
+  "menu.brownie.mood": "Mood — click for details",
+  "menu.brownie.coat": "Change coat",
+  "menu.brownie.call": "Call Brownie closer",
+  "menu.brownie.feed": "Feed item in hand",
+  "menu.brownie.personality": "Personality & habits",
+  "menu.brownie.bag": "Brownie's personal bag",
+  "menu.brownie.close_hint": "Brownie controls",
+  "menu.brownie.bond_segment": "Bond meter",
+  "menu.brownie.mood_value": "Current mood",
+  "menu.brownie.stage_value": "Friendship stage",
+  "menu.brownie.coat_value": "Current coat",
+  "menu.brownie.state_home": "Staying at home",
+  "menu.brownie.state_follow": "Following you",
+  "message.brownie.feed_hint": "Hold an apple, carrot, wheat, sugar or golden carrot, then click the feed button.",
+  "message.brownie.personality": "Brownie is curious and friendly. He enjoys treats, looks around and prefers staying near a close friend."
 }
