@@ -478,6 +478,9 @@ public final class BrownieCompanion implements ModInitializer {
             if (brownie.tryObserveNearbyPlants(player)) {
                 continue;
             }
+            if (brownie.tryVisitFavoriteRestSpot(player)) {
+                continue;
+            }
             brownie.tryStartPlayfulMoment(player);
 
             double lookRangeSquared = brownie.getBond() >= 50 ? 144.0D : 64.0D;

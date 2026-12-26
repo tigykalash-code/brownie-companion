@@ -85,6 +85,11 @@ public final class BrownieEntity extends Horse {
     private int nextShelterCheckTick;
     private int dayRestTicks;
     private int nextDayRestCheckTick;
+    private BlockPos dayRestStartPosition;
+    private BlockPos favoriteRestSpot;
+    private String favoriteRestDimension = "";
+    private int favoriteRestSpotVisits;
+    private int nextFavoriteRestSpotCheckTick;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -508,11 +513,15 @@ public final class BrownieEntity extends Horse {
 
         this.nextDayRestCheckTick = this.tickCount + 600;
         int chance = this.getBond() >= 75 ? 35 : this.getBond() >= 50 ? 22 : 10;
+        if (this.favoriteRestSpotVisits >= 3 && this.isNearFavoriteRestSpot()) {
+            chance = Math.min(80, chance + 35);
+        }
         if (this.getRandom().nextInt(100) >= chance) {
             return false;
         }
 
         this.dayRestTicks = 80;
+        this.dayRestStartPosition = this.blockPosition();
         this.entityData.set(DATA_DAY_RESTING, true);
         this.setMood(MOOD_SLEEPY);
         this.getNavigation().stop();
@@ -537,6 +546,7 @@ public final class BrownieEntity extends Horse {
         this.getLookControl().setLookAt(owner, 20.0F, 15.0F);
         this.dayRestTicks -= 10;
         if (this.dayRestTicks <= 0) {
+            this.rememberFavoriteRestSpot(owner);
             this.stopDayRest();
             this.setMood(this.getBond() >= 50 ? MOOD_HAPPY : MOOD_CALM);
             return false;
@@ -549,6 +559,94 @@ public final class BrownieEntity extends Horse {
             this.entityData.set(DATA_DAY_RESTING, false);
         }
         this.dayRestTicks = 0;
+        this.dayRestStartPosition = null;
+    }
+
+    /** Whether Brownie has a saved cozy resting place in the current dimension. */
+    public boolean hasFavoriteRestSpot() {
+        return this.favoriteRestSpot != null
+                && this.favoriteRestDimension.equals(this.level().dimension().location().toString());
+    }
+
+    public BlockPos getFavoriteRestSpot() {
+        return this.hasFavoriteRestSpot() ? this.favoriteRestSpot : null;
+    }
+
+    public int getFavoriteRestSpotVisits() {
+        return this.hasFavoriteRestSpot() ? this.favoriteRestSpotVisits : 0;
+    }
+
+    private boolean isNearFavoriteRestSpot() {
+        if (!this.hasFavoriteRestSpot()) {
+            return false;
+        }
+        int dx = this.blockPosition().getX() - this.favoriteRestSpot.getX();
+        int dy = this.blockPosition().getY() - this.favoriteRestSpot.getY();
+        int dz = this.blockPosition().getZ() - this.favoriteRestSpot.getZ();
+        return dx * dx + dz * dz <= 25 && Math.abs(dy) <= 2;
+    }
+
+    /** Records a spot only after a complete nap; repeated visits turn it into a favorite. */
+    private void rememberFavoriteRestSpot(Player owner) {
+        BlockPos restedAt = this.dayRestStartPosition != null
+                ? this.dayRestStartPosition : this.blockPosition();
+        String dimension = this.level().dimension().location().toString();
+        int previousVisits = this.favoriteRestSpotVisits;
+        boolean sameSpot = this.hasFavoriteRestSpot()
+                && Math.abs(restedAt.getY() - this.favoriteRestSpot.getY()) <= 2
+                && square(restedAt.getX() - this.favoriteRestSpot.getX())
+                + square(restedAt.getZ() - this.favoriteRestSpot.getZ()) <= 25;
+
+        if (sameSpot) {
+            this.favoriteRestSpotVisits = Math.min(5, this.favoriteRestSpotVisits + 1);
+        } else if (!this.hasFavoriteRestSpot() || this.favoriteRestSpotVisits < 3) {
+            this.favoriteRestSpot = restedAt;
+            this.favoriteRestDimension = dimension;
+            this.favoriteRestSpotVisits = 1;
+        }
+
+        if (previousVisits < 3 && this.favoriteRestSpotVisits >= 3) {
+            owner.sendSystemMessage(Component.translatable("message.brownie.favorite_spot.discovered"));
+        }
+    }
+
+    private static int square(int value) {
+        return value * value;
+    }
+
+    /** Occasionally revisits a well-loved nap spot when it is close and the owner is nearby. */
+    public boolean tryVisitFavoriteRestSpot(Player owner) {
+        if (!this.hasFavoriteRestSpot() || this.favoriteRestSpotVisits < 3
+                || this.getBond() < 50 || this.isStaying() || this.isNightTime()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || this.isGrooming() || this.isSeekingShelter() || this.isDayResting()
+                || this.isExploring() || this.isObservingPlants() || this.isPlayful()
+                || this.distanceToSqr(owner) > 100.0D
+                || this.tickCount < this.nextFavoriteRestSpotCheckTick) {
+            return false;
+        }
+
+        this.nextFavoriteRestSpotCheckTick = this.tickCount + 1200;
+        double targetX = this.favoriteRestSpot.getX() + 0.5D;
+        double targetY = this.favoriteRestSpot.getY();
+        double targetZ = this.favoriteRestSpot.getZ() + 0.5D;
+        double targetDistance = this.distanceToSqr(targetX, targetY, targetZ);
+        double ownerDx = owner.getX() - targetX;
+        double ownerDy = owner.getY() - targetY;
+        double ownerDz = owner.getZ() - targetZ;
+        double ownerDistance = ownerDx * ownerDx + ownerDy * ownerDy + ownerDz * ownerDz;
+        if (targetDistance < 9.0D || targetDistance > 144.0D
+                || ownerDistance > 196.0D || this.getRandom().nextInt(100) >= 35) {
+            return false;
+        }
+
+        if (!this.getNavigation().moveTo(targetX, targetY, targetZ, 0.78D)) {
+            return false;
+        }
+        this.exploring = true;
+        this.explorationTicksLeft = 50;
+        this.setMood(MOOD_CURIOUS);
+        return true;
     }
 
     public boolean isGrooming() {
@@ -699,6 +797,14 @@ public final class BrownieEntity extends Horse {
         output.putInt("BrownieBond", this.getBond());
         output.putInt("BrownieFavoriteTreat", this.getFavoriteTreat());
         output.putInt("BrownieCleanliness", this.getCleanliness());
+        if (this.hasFavoriteRestSpot()) {
+            output.putBoolean("BrownieHasFavoriteRestSpot", true);
+            output.putInt("BrownieFavoriteRestX", this.favoriteRestSpot.getX());
+            output.putInt("BrownieFavoriteRestY", this.favoriteRestSpot.getY());
+            output.putInt("BrownieFavoriteRestZ", this.favoriteRestSpot.getZ());
+            output.putString("BrownieFavoriteRestDimension", this.favoriteRestDimension);
+            output.putInt("BrownieFavoriteRestVisits", this.favoriteRestSpotVisits);
+        }
         ContainerHelper.saveAllItems(output.child("BrownieStorage"), this.storage.getItems(), true);
     }
 
@@ -723,6 +829,21 @@ public final class BrownieEntity extends Horse {
         // Old worlds without this field keep a predictable apple preference.
         this.setFavoriteTreat(input.getIntOr("BrownieFavoriteTreat", 3));
         this.setCleanliness(input.getIntOr("BrownieCleanliness", 100));
+        this.favoriteRestSpot = null;
+        this.favoriteRestDimension = "";
+        this.favoriteRestSpotVisits = 0;
+        if (input.getBooleanOr("BrownieHasFavoriteRestSpot", false)) {
+            String savedDimension = input.getStringOr("BrownieFavoriteRestDimension", "");
+            if (savedDimension.equals(this.level().dimension().location().toString())) {
+                this.favoriteRestSpot = new BlockPos(
+                        input.getIntOr("BrownieFavoriteRestX", 0),
+                        input.getIntOr("BrownieFavoriteRestY", 0),
+                        input.getIntOr("BrownieFavoriteRestZ", 0));
+                this.favoriteRestDimension = savedDimension;
+                this.favoriteRestSpotVisits = Math.max(1,
+                        Math.min(5, input.getIntOr("BrownieFavoriteRestVisits", 1)));
+            }
+        }
         this.storage.clearContent();
         ContainerHelper.loadAllItems(input.childOrEmpty("BrownieStorage"), this.storage.getItems());
     }

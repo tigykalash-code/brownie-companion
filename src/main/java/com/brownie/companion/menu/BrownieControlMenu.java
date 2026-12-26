@@ -3,6 +3,7 @@ package com.brownie.companion.menu;
 import com.brownie.companion.entity.BrownieEntity;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -105,7 +106,7 @@ public final class BrownieControlMenu extends ChestMenu {
         panel.setItem(22, named(Items.NAME_TAG, "menu.brownie.personality_value"));
         panel.setItem(23, named(favoriteTreatItem(), favoriteTreatKey()));
         panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
-        panel.setItem(25, named(habitItem(), habitKey()));
+        panel.setItem(25, named(habitItem(), habitLabel()));
         panel.setItem(26, named(Items.BRUSH,
                 Component.translatable("menu.brownie.cleanliness_value", brownie.getCleanliness())));
     }
@@ -167,7 +168,21 @@ public final class BrownieControlMenu extends ChestMenu {
         if (brownie.isObservingPlants()) return Items.POPPY;
         if (brownie.isExploring()) return Items.COMPASS;
         if (brownie.isNightTime()) return Items.BED.white();
+        if (brownie.hasFavoriteRestSpot()) return Items.COMPASS;
         return Items.CLOCK;
+    }
+
+    private Component habitLabel() {
+        boolean hasActiveHabit = brownie.isDayResting() || brownie.isSeekingShelter()
+                || brownie.getWeatherReaction() != BrownieEntity.WEATHER_CLEAR
+                || brownie.isGrooming() || brownie.isPlayful()
+                || brownie.isObservingPlants() || brownie.isExploring() || brownie.isNightTime();
+        if (!hasActiveHabit && brownie.hasFavoriteRestSpot()) {
+            BlockPos spot = brownie.getFavoriteRestSpot();
+            return Component.translatable("menu.brownie.habit.favorite_spot",
+                    spot.getX(), spot.getY(), spot.getZ(), brownie.getFavoriteRestSpotVisits());
+        }
+        return Component.translatable(habitKey());
     }
 
     private String habitKey() {
@@ -218,6 +233,13 @@ public final class BrownieControlMenu extends ChestMenu {
                 case 6 -> player.sendSystemMessage(Component.translatable("message.brownie.personality"));
                 case 7 -> player.sendSystemMessage(Component.translatable(favoriteTreatKey() + ".hint"));
                 case 8 -> player.sendSystemMessage(Component.translatable("menu.brownie.close.hint"));
+                case 25 -> {
+                    BlockPos spot = brownie.getFavoriteRestSpot();
+                    player.sendSystemMessage(spot == null
+                            ? Component.translatable("message.brownie.favorite_spot.not_found")
+                            : Component.translatable("message.brownie.favorite_spot.current",
+                                    spot.getX(), spot.getY(), spot.getZ(), brownie.getFavoriteRestSpotVisits()));
+                }
                 default -> {
                     // The bond meter and status row are display-only.
                 }
