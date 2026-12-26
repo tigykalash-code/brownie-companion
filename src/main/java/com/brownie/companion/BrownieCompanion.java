@@ -14,8 +14,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.animal.equine.Horse;
+import com.brownie.companion.entity.BrownieEntities;
+import com.brownie.companion.entity.BrownieEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +40,8 @@ public final class BrownieCompanion implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BrownieEntities.registerAttributes();
+
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.getPlayer();
             // Run after the player has been fully added to the server world.
@@ -60,7 +62,7 @@ public final class BrownieCompanion implements ModInitializer {
         }
 
         ServerLevel level = (ServerLevel) player.level();
-        Horse brownie = EntityTypes.HORSE.create(level, EntitySpawnReason.TRIGGERED);
+        BrownieEntity brownie = BrownieEntities.BROWNIE.create(level, EntitySpawnReason.TRIGGERED);
 
         if (brownie == null) {
             LOGGER.warn("Could not create Brownie's temporary prototype for {}", player.getGameProfile().name());
@@ -99,14 +101,14 @@ public final class BrownieCompanion implements ModInitializer {
 
     private static int setStayMode(CommandSourceStack source, boolean stay) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        Optional<Horse> companion = findCompanion(player);
+        Optional<BrownieEntity> companion = findCompanion(player);
 
         if (companion.isEmpty()) {
             source.sendFailure(Component.translatable("message.brownie.not_found"));
             return 0;
         }
 
-        Horse brownie = companion.get();
+        BrownieEntity brownie = companion.get();
         if (stay) {
             brownie.addTag(STAY_TAG);
             brownie.setNoAi(true);
@@ -122,7 +124,7 @@ public final class BrownieCompanion implements ModInitializer {
 
     private static int showStatus(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        Optional<Horse> companion = findCompanion(player);
+        Optional<BrownieEntity> companion = findCompanion(player);
 
         if (companion.isEmpty()) {
             source.sendFailure(Component.translatable("message.brownie.not_found"));
@@ -146,12 +148,12 @@ public final class BrownieCompanion implements ModInitializer {
         followTickCounter = 0;
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            Optional<Horse> companion = findCompanion(player);
+            Optional<BrownieEntity> companion = findCompanion(player);
             if (companion.isEmpty()) {
                 continue;
             }
 
-            Horse brownie = companion.get();
+            BrownieEntity brownie = companion.get();
             if (brownie.entityTags().contains(STAY_TAG)) {
                 brownie.getNavigation().stop();
                 continue;
@@ -166,11 +168,11 @@ public final class BrownieCompanion implements ModInitializer {
         }
     }
 
-    private static Optional<Horse> findCompanion(ServerPlayer player) {
+    private static Optional<BrownieEntity> findCompanion(ServerPlayer player) {
         String ownerTag = ownerTag(player);
         ServerLevel level = (ServerLevel) player.level();
         return level.getEntitiesOfClass(
-                Horse.class,
+                BrownieEntity.class,
                 player.getBoundingBox().inflate(128.0D),
                 entity -> entity.entityTags().contains(COMPANION_TAG)
                         && entity.entityTags().contains(ownerTag)
