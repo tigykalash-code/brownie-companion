@@ -432,6 +432,25 @@ public final class BrownieCompanion implements ModInitializer {
                 continue;
             }
 
+            // During a thunderstorm, Brownie prefers to stay close to the owner.
+            // A strong bond turns that anxious moment into a calmer one nearby.
+            if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER
+                    && !brownie.isStaying()) {
+                if (distanceSquared > 9.0D) {
+                    brownie.getNavigation().moveTo(player, 1.25D);
+                    brownie.setMood(BrownieEntity.MOOD_CURIOUS);
+                } else {
+                    brownie.getNavigation().stop();
+                    brownie.getLookControl().setLookAt(player, 30.0F, 20.0F);
+                    if (brownie.getBond() >= 50) {
+                        brownie.setMood(BrownieEntity.MOOD_HAPPY);
+                    } else {
+                        brownie.setMood(BrownieEntity.MOOD_CURIOUS);
+                    }
+                }
+                continue;
+            }
+
             if (brownie.isStaying()) {
                 brownie.stopExploration();
                 brownie.stopPlantObservation();

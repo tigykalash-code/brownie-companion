@@ -157,7 +157,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private Item habitItem() {
-        if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return Items.LIGHTNING_ROD;
+        if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return Items.BELL;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_RAIN) return Items.WATER_BUCKET;
         if (brownie.isGrooming()) return Items.BRUSH;
         if (brownie.isPlayful()) return Items.SLIME_BALL;
