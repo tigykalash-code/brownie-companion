@@ -28,7 +28,7 @@ import java.util.Optional;
 /**
  * Brownie Companion entry point.
  *
- * Brownie now has its own cuboid model, three coat textures and persistent bag.
+ * Brownie has a custom model, three coats, a personal bag and synchronized personality states.
  */
 public final class BrownieCompanion implements ModInitializer {
     public static final String MOD_ID = "brownie";
@@ -75,10 +75,12 @@ public final class BrownieCompanion implements ModInitializer {
             if (player.isShiftKeyDown()) {
                 boolean stay = !brownie.isStaying();
                 applyMode(brownie, stay);
+                brownie.setMood(BrownieEntity.MOOD_HAPPY);
                 serverPlayer.sendSystemMessage(Component.translatable(
                         stay ? "message.brownie.mode.stay" : "message.brownie.mode.follow"
                 ));
             } else {
+                brownie.setMood(BrownieEntity.MOOD_HAPPY);
                 brownie.openStorage(serverPlayer);
             }
 
@@ -112,6 +114,7 @@ public final class BrownieCompanion implements ModInitializer {
         brownie.setOwner(player.getUUID());
         brownie.setStaying(false);
         brownie.setCoatStyle(0);
+        brownie.setMood(BrownieEntity.MOOD_CURIOUS);
 
         if (level.addFreshEntity(brownie)) {
             player.addTag(FIRST_SPAWN_TAG);
@@ -131,6 +134,8 @@ public final class BrownieCompanion implements ModInitializer {
                 .executes(context -> setStayMode(context.getSource(), true)));
         brownieCommand.then(Commands.literal("status")
                 .executes(context -> showStatus(context.getSource())));
+        brownieCommand.then(Commands.literal("mood")
+                .executes(context -> showMood(context.getSource())));
         brownieCommand.then(Commands.literal("call")
                 .executes(context -> callBrownie(context.getSource())));
         brownieCommand.then(Commands.literal("bag")
@@ -197,6 +202,25 @@ public final class BrownieCompanion implements ModInitializer {
         return 1;
     }
 
+    private static int showMood(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<BrownieEntity> companion = findCompanion(player);
+
+        if (companion.isEmpty()) {
+            source.sendFailure(Component.translatable("message.brownie.not_found"));
+            return 0;
+        }
+
+        String key = switch (companion.get().getMood()) {
+            case BrownieEntity.MOOD_CURIOUS -> "message.brownie.mood.curious";
+            case BrownieEntity.MOOD_HAPPY -> "message.brownie.mood.happy";
+            case BrownieEntity.MOOD_SLEEPY -> "message.brownie.mood.sleepy";
+            default -> "message.brownie.mood.calm";
+        };
+        source.sendSuccess(() -> Component.translatable(key), false);
+        return 1;
+    }
+
     private static void applyMode(BrownieEntity brownie, boolean stay) {
         brownie.setStaying(stay);
         if (stay) {
@@ -236,6 +260,7 @@ public final class BrownieCompanion implements ModInitializer {
             if (level.noCollision(brownie, destinationBox)) {
                 brownie.teleportTo(x, y, z);
                 applyMode(brownie, false);
+                brownie.setMood(BrownieEntity.MOOD_HAPPY);
                 source.sendSuccess(() -> Component.translatable("message.brownie.call"), false);
                 return 1;
             }
@@ -276,12 +301,31 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             BrownieEntity brownie = companion.get();
+            double distanceSquared = brownie.distanceToSqr(player);
+
+            // Mood changes are synchronized automatically to nearby clients.
+            if (brownie.tickCount % 200 == 0) {
+                if (distanceSquared < 36.0D) {
+                    brownie.setMood(BrownieEntity.MOOD_HAPPY);
+                } else if (distanceSquared < 144.0D) {
+                    brownie.setMood(BrownieEntity.MOOD_CURIOUS);
+                } else {
+                    brownie.setMood(brownie.getRandom().nextInt(4));
+                }
+            }
+
             if (brownie.isStaying()) {
                 brownie.getNavigation().stop();
                 continue;
             }
 
-            double distanceSquared = brownie.distanceToSqr(player);
+            // From time to time Brownie looks toward their owner instead of staring ahead.
+            if (distanceSquared < 64.0D
+                    && brownie.tickCount % 40 == 0
+                    && brownie.getRandom().nextInt(3) == 0) {
+                brownie.getLookControl().setLookAt(player, 30.0F, 20.0F);
+            }
+
             if (distanceSquared > 16.0D) {
                 brownie.getNavigation().moveTo(player, 1.1D);
             } else {

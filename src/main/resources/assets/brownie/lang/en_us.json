@@ -14,5 +14,9 @@
   "message.brownie.coat.default": "Brownie is wearing the default coat again.",
   "message.brownie.coat.winter": "Brownie changed to the winter coat.",
   "message.brownie.coat.autumn": "Brownie changed to the autumn coat.",
+  "message.brownie.mood.calm": "Brownie seems calm.",
+  "message.brownie.mood.curious": "Brownie is curious and looking around.",
+  "message.brownie.mood.happy": "Brownie is happy to see you!",
+  "message.brownie.mood.sleepy": "Brownie looks a little sleepy.",
   "entity.brownie.brownie": "Brownie"
 }

@@ -14,5 +14,9 @@
   "message.brownie.coat.default": "Брауни снова носит обычную расцветку.",
   "message.brownie.coat.winter": "Брауни надел зимнюю расцветку.",
   "message.brownie.coat.autumn": "Брауни надел осеннюю расцветку.",
+  "message.brownie.mood.calm": "Брауни спокоен.",
+  "message.brownie.mood.curious": "Брауни заинтересовался и осматривается.",
+  "message.brownie.mood.happy": "Брауни рад тебя видеть!",
+  "message.brownie.mood.sleepy": "Брауни немного хочет спать.",
   "entity.brownie.brownie": "Брауни"
 }

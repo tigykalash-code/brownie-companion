@@ -1,6 +1,7 @@
 package com.brownie.companion.client.model;
 
 import com.brownie.companion.client.render.BrownieRenderState;
+import com.brownie.companion.entity.BrownieEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -190,6 +191,7 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
         float walk = state.walkAnimationSpeed;
         float phase = state.walkAnimationPos * 0.6662F;
         float swing = Mth.cos(phase) * 1.35F * walk;
+        float idle = state.ageInTicks;
 
         this.frontLeftLeg.xRot = swing;
         this.backRightLeg.xRot = swing;
@@ -197,9 +199,32 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
         this.backLeftLeg.xRot = -swing;
 
         this.head.xRot = state.xRot * ((float) Math.PI / 180.0F)
-                + Mth.sin(state.ageInTicks * 0.055F) * 0.025F;
+                + Mth.sin(idle * 0.055F) * 0.025F;
         this.head.yRot = state.yRot * ((float) Math.PI / 180.0F);
-        this.tail.yRot = Mth.sin(state.ageInTicks * 0.09F) * 0.12F;
-        this.tail.xRot = Mth.cos(state.ageInTicks * 0.07F) * 0.06F;
+        this.head.zRot = 0.0F;
+        this.tail.yRot = Mth.sin(idle * 0.09F) * 0.12F;
+        this.tail.xRot = Mth.cos(idle * 0.07F) * 0.06F;
+
+        // Each personality state has its own gentle idle pose.
+        switch (state.mood) {
+            case BrownieEntity.MOOD_CURIOUS -> {
+                this.head.yRot += Mth.sin(idle * 0.10F) * 0.10F;
+                this.head.zRot = 0.13F + Mth.sin(idle * 0.08F) * 0.025F;
+                this.tail.yRot *= 0.7F;
+            }
+            case BrownieEntity.MOOD_HAPPY -> {
+                this.head.xRot -= 0.12F + Mth.sin(idle * 0.16F) * 0.035F;
+                this.tail.yRot += Mth.sin(idle * 0.18F) * 0.16F;
+                this.tail.xRot -= 0.08F;
+            }
+            case BrownieEntity.MOOD_SLEEPY -> {
+                this.head.xRot += 0.18F + Mth.sin(idle * 0.045F) * 0.025F;
+                this.tail.yRot = Mth.sin(idle * 0.035F) * 0.045F;
+                this.tail.xRot += 0.035F;
+            }
+            default -> {
+                // Calm: use the soft default breathing and tail-sway animation.
+            }
+        }
     }
 }
