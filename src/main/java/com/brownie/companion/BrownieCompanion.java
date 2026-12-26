@@ -2,9 +2,12 @@ package com.brownie.companion;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.brownie.companion.entity.BrownieEntities;
+import com.brownie.companion.entity.BrownieEntity;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -13,9 +16,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
-import com.brownie.companion.entity.BrownieEntities;
-import com.brownie.companion.entity.BrownieEntity;
+import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,8 +28,8 @@ import java.util.Optional;
 /**
  * Brownie Companion entry point.
  *
- * The horse is a temporary visible prototype while the custom pony entity,
- * model and renderer are being implemented.
+ * Brownie has a dedicated entity type. The current visual model is still a
+ * temporary vanilla horse renderer while the custom pony model is in progress.
  */
 public final class BrownieCompanion implements ModInitializer {
     public static final String MOD_ID = "brownie";
@@ -51,6 +55,42 @@ public final class BrownieCompanion implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 registerCommands(dispatcher));
 
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!(entity instanceof BrownieEntity brownie)
+                    || hand != InteractionHand.MAIN_HAND
+                    || !player.getItemInHand(hand).isEmpty()) {
+                return InteractionResult.PASS;
+            }
+
+            // SUCCESS on the client sends the interaction to the server.
+            if (world.isClientSide()) {
+                return InteractionResult.SUCCESS;
+            }
+
+            if (!(player instanceof ServerPlayer serverPlayer)) {
+                return InteractionResult.SUCCESS;
+            }
+
+            if (!brownie.entityTags().contains(ownerTag(serverPlayer))) {
+                serverPlayer.sendSystemMessage(Component.translatable("message.brownie.not_owner"));
+                return InteractionResult.SUCCESS;
+            }
+
+            if (player.isShiftKeyDown()) {
+                boolean stay = !brownie.entityTags().contains(STAY_TAG);
+                applyMode(brownie, stay);
+                serverPlayer.sendSystemMessage(Component.translatable(
+                        stay ? "message.brownie.mode.stay" : "message.brownie.mode.follow"
+                ));
+            } else {
+                // Opens the horse equipment window until Brownie's dedicated
+                // companion menu and storage slots are implemented.
+                brownie.openCustomInventoryScreen(serverPlayer);
+            }
+
+            return InteractionResult.SUCCESS;
+        });
+
         ServerTickEvents.END_SERVER_TICK.register(BrownieCompanion::tickCompanions);
 
         LOGGER.info("Brownie Companion initialized.");
@@ -65,7 +105,7 @@ public final class BrownieCompanion implements ModInitializer {
         BrownieEntity brownie = BrownieEntities.BROWNIE.create(level, EntitySpawnReason.TRIGGERED);
 
         if (brownie == null) {
-            LOGGER.warn("Could not create Brownie's temporary prototype for {}", player.getGameProfile().name());
+            LOGGER.warn("Could not create Brownie's prototype for {}", player.getGameProfile().name());
             return;
         }
 
@@ -80,9 +120,9 @@ public final class BrownieCompanion implements ModInitializer {
         if (level.addFreshEntity(brownie)) {
             player.addTag(FIRST_SPAWN_TAG);
             player.sendSystemMessage(Component.translatable("message.brownie.first_spawn"));
-            LOGGER.info("Spawned Brownie prototype for {}", player.getGameProfile().name());
+            LOGGER.info("Spawned Brownie for {}", player.getGameProfile().name());
         } else {
-            LOGGER.warn("Could not add Brownie's prototype to the world for {}", player.getGameProfile().name());
+            LOGGER.warn("Could not add Brownie to the world for {}", player.getGameProfile().name());
         }
     }
 
@@ -95,6 +135,8 @@ public final class BrownieCompanion implements ModInitializer {
                 .executes(context -> setStayMode(context.getSource(), true)));
         brownieCommand.then(Commands.literal("status")
                 .executes(context -> showStatus(context.getSource())));
+        brownieCommand.then(Commands.literal("call")
+                .executes(context -> callBrownie(context.getSource())));
 
         dispatcher.register(brownieCommand);
     }
@@ -108,18 +150,66 @@ public final class BrownieCompanion implements ModInitializer {
             return 0;
         }
 
-        BrownieEntity brownie = companion.get();
+        applyMode(companion.get(), stay);
+        source.sendSuccess(
+                () -> Component.translatable(stay
+                        ? "message.brownie.mode.stay"
+                        : "message.brownie.mode.follow"),
+                false
+        );
+        return 1;
+    }
+
+    private static void applyMode(BrownieEntity brownie, boolean stay) {
         if (stay) {
             brownie.addTag(STAY_TAG);
             brownie.setNoAi(true);
             brownie.getNavigation().stop();
-            source.sendSuccess(() -> Component.translatable("message.brownie.mode.stay"), false);
         } else {
             brownie.removeTag(STAY_TAG);
             brownie.setNoAi(false);
-            source.sendSuccess(() -> Component.translatable("message.brownie.mode.follow"), false);
         }
-        return 1;
+    }
+
+    private static int callBrownie(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<BrownieEntity> companion = findCompanion(player);
+
+        if (companion.isEmpty()) {
+            source.sendFailure(Component.translatable("message.brownie.not_found"));
+            return 0;
+        }
+
+        BrownieEntity brownie = companion.get();
+        ServerLevel level = (ServerLevel) player.level();
+        BlockPos origin = player.blockPosition();
+        BlockPos[] candidates = {
+                origin.offset(1, 0, 0),
+                origin.offset(-1, 0, 0),
+                origin.offset(0, 0, 1),
+                origin.offset(0, 0, -1)
+        };
+
+        for (BlockPos candidate : candidates) {
+            double x = candidate.getX() + 0.5;
+            double y = candidate.getY();
+            double z = candidate.getZ() + 0.5;
+            AABB destinationBox = brownie.getBoundingBox().move(
+                    x - brownie.getX(),
+                    y - brownie.getY(),
+                    z - brownie.getZ()
+            );
+
+            if (level.noCollision(brownie, destinationBox)) {
+                brownie.teleportTo(x, y, z);
+                applyMode(brownie, false);
+                source.sendSuccess(() -> Component.translatable("message.brownie.call"), false);
+                return 1;
+            }
+        }
+
+        source.sendFailure(Component.translatable("message.brownie.call_blocked"));
+        return 0;
     }
 
     private static int showStatus(CommandSourceStack source) throws CommandSyntaxException {
@@ -173,7 +263,7 @@ public final class BrownieCompanion implements ModInitializer {
         ServerLevel level = (ServerLevel) player.level();
         return level.getEntitiesOfClass(
                 BrownieEntity.class,
-                player.getBoundingBox().inflate(128.0D),
+                player.getBoundingBox().inflate(512.0D),
                 entity -> entity.entityTags().contains(COMPANION_TAG)
                         && entity.entityTags().contains(ownerTag)
         ).stream().findFirst();

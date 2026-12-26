@@ -1,10 +1,13 @@
 {
   "entity.brownie.companion": "Брауни",
-  "message.brownie.first_spawn": "Рядом появился Брауни! Используй /brownie stay или /brownie follow.",
+  "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ по нему открывает снаряжение, Shift+ПКМ переключает режим. Команда /brownie call позовёт его.",
   "message.brownie.not_found": "Брауни не найден поблизости. Подойди ближе и попробуй снова.",
+  "message.brownie.not_owner": "Брауни откликается только на своего хозяина.",
   "message.brownie.mode.follow": "Брауни снова следует за тобой.",
   "message.brownie.mode.stay": "Брауни останется на месте.",
   "message.brownie.status.follow": "Сейчас Брауни следует за тобой.",
   "message.brownie.status.stay": "Сейчас Брауни остаётся на месте.",
+  "message.brownie.call": "Брауни пришёл к тебе.",
+  "message.brownie.call_blocked": "Рядом нет свободного места, куда можно позвать Брауни.",
   "entity.brownie.brownie": "Брауни"
 }

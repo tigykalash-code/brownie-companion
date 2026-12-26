@@ -1,10 +1,13 @@
 {
   "entity.brownie.companion": "Brownie",
-  "message.brownie.first_spawn": "Brownie appeared nearby! Use /brownie stay or /brownie follow.",
+  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open equipment, Shift+right-click to switch modes. Use /brownie call to summon Brownie nearby.",
   "message.brownie.not_found": "Brownie was not found nearby. Move closer and try again.",
+  "message.brownie.not_owner": "Brownie only responds to their owner.",
   "message.brownie.mode.follow": "Brownie is following you again.",
   "message.brownie.mode.stay": "Brownie will stay here.",
   "message.brownie.status.follow": "Brownie is currently following you.",
   "message.brownie.status.stay": "Brownie is currently staying here.",
+  "message.brownie.call": "Brownie came to you.",
+  "message.brownie.call_blocked": "There is no free space nearby for Brownie.",
   "entity.brownie.brownie": "Brownie"
 }
