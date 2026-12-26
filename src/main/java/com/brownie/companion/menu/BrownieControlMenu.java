@@ -206,7 +206,7 @@ public final class BrownieControlMenu extends ChestMenu {
                         Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
                 case 6 -> player.sendSystemMessage(Component.translatable("message.brownie.personality"));
                 case 7 -> player.sendSystemMessage(Component.translatable(favoriteTreatKey() + ".hint"));
-                case 8 -> player.closeContainer();
+                case 8 -> player.sendSystemMessage(Component.translatable("menu.brownie.close.hint"));
                 default -> {
                     // The bond meter and status row are display-only.
                 }

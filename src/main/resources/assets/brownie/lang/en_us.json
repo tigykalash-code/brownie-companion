@@ -66,5 +66,6 @@
   "menu.brownie.favorite.sugar.hint": "Brownie especially likes sugar.",
   "menu.brownie.favorite.apple.hint": "Brownie especially likes apples.",
   "menu.brownie.favorite.golden_carrot.hint": "Brownie especially likes golden carrots.",
-  "message.brownie.feed.favorite": "Brownie loves this treat! Bond: %1$s/100 — %2$s. Favorite treats give extra bond."
+  "message.brownie.feed.favorite": "Brownie loves this treat! Bond: %1$s/100 — %2$s. Favorite treats give extra bond.",
+  "menu.brownie.close.hint": "Press Esc to close this menu."
 }

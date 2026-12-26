@@ -66,5 +66,6 @@
   "menu.brownie.favorite.sugar.hint": "Брауни особенно любит сахар.",
   "menu.brownie.favorite.apple.hint": "Брауни особенно любит яблоки.",
   "menu.brownie.favorite.golden_carrot.hint": "Брауни особенно любит золотую морковь.",
-  "message.brownie.feed.favorite": "Брауни обожает это угощение! Привязанность: %1$s/100 — %2$s. Любимая еда даёт больше дружбы."
+  "message.brownie.feed.favorite": "Брауни обожает это угощение! Привязанность: %1$s/100 — %2$s. Любимая еда даёт больше дружбы.",
+  "menu.brownie.close.hint": "Нажми Esc, чтобы закрыть меню."
 }
