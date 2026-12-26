@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -38,6 +39,14 @@ public final class BrownieEntity extends Horse {
     public static final int PERSONALITY_CAUTIOUS = 3;
     public static final int PERSONALITY_AFFECTIONATE = 4;
     public static final int PERSONALITY_COUNT = 5;
+    public static final int HABITAT_UNDECIDED = -1;
+    public static final int HABITAT_FOREST = 0;
+    public static final int HABITAT_FLOWER_FIELDS = 1;
+    public static final int HABITAT_SNOWY = 2;
+    public static final int HABITAT_WATERSIDE = 3;
+    public static final int HABITAT_OPEN_FIELDS = 4;
+    public static final int HABITAT_COUNT = 5;
+    private static final int HABITAT_MEMORY_TICKS = 2400;
 
     private static final EntityDataAccessor<Integer> DATA_COAT_STYLE =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
@@ -98,6 +107,11 @@ public final class BrownieEntity extends Horse {
     private String favoriteRestDimension = "";
     private int favoriteRestSpotVisits;
     private int nextFavoriteRestSpotCheckTick;
+    private int favoriteHabitat = HABITAT_UNDECIDED;
+    private int observedHabitat = HABITAT_UNDECIDED;
+    private int habitatExposureTicks;
+    private int currentHabitat = HABITAT_OPEN_FIELDS;
+    private int nextHabitatSampleTick;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -185,7 +199,10 @@ public final class BrownieEntity extends Horse {
             case PERSONALITY_CAUTIOUS -> -8;
             default -> 0;
         };
-        happyChance = Math.max(2, Math.min(75, happyChance));
+        if (this.isInFavoriteHabitat()) {
+            happyChance += 10;
+        }
+        happyChance = Math.max(2, Math.min(80, happyChance));
         int roll = this.getRandom().nextInt(100);
         if (roll < happyChance) {
             this.setMood(MOOD_HAPPY);
@@ -288,6 +305,9 @@ public final class BrownieEntity extends Horse {
             case PERSONALITY_AFFECTIONATE -> 25;
             default -> 30;
         };
+        if (this.isInFavoriteHabitat()) {
+            explorationChance = Math.min(85, explorationChance + 8);
+        }
         if (this.isStaying() || this.isNightTime()
                 || this.distanceToSqr(owner) > 16.0D
                 || this.tickCount % 240 != 0
@@ -364,6 +384,9 @@ public final class BrownieEntity extends Horse {
             case PERSONALITY_AFFECTIONATE -> 35;
             default -> 33;
         };
+        if (this.isInFavoriteHabitat()) {
+            plantInterestChance = Math.min(80, plantInterestChance + 10);
+        }
         if (this.isStaying() || this.isNightTime() || this.isExploring()
                 || this.distanceToSqr(owner) > 64.0D
                 || this.tickCount < this.nextPlantCheckTick
@@ -575,6 +598,9 @@ public final class BrownieEntity extends Horse {
         if (this.favoriteRestSpotVisits >= 3 && this.isNearFavoriteRestSpot()) {
             chance = Math.min(80, chance + 35);
         }
+        if (this.isInFavoriteHabitat()) {
+            chance = Math.min(85, chance + 10);
+        }
         if (this.getRandom().nextInt(100) >= chance) {
             return false;
         }
@@ -774,6 +800,112 @@ public final class BrownieEntity extends Horse {
         return true;
     }
 
+    /**
+     * Observes the surroundings once per second. After two uninterrupted minutes
+     * in one kind of landscape, Brownie remembers it as a favorite habitat.
+     */
+    public void tickHabitatPreference(Player owner) {
+        if (this.level().isClientSide() || this.isRemoved()
+                || this.tickCount < this.nextHabitatSampleTick) {
+            return;
+        }
+        this.nextHabitatSampleTick = this.tickCount + 20;
+        int habitat = this.detectCurrentHabitat();
+        this.currentHabitat = habitat;
+        if (habitat != this.observedHabitat) {
+            this.observedHabitat = habitat;
+            this.habitatExposureTicks = 0;
+        } else {
+            this.habitatExposureTicks = Math.min(HABITAT_MEMORY_TICKS,
+                    this.habitatExposureTicks + 20);
+        }
+
+        if (this.favoriteHabitat == HABITAT_UNDECIDED
+                && this.habitatExposureTicks >= HABITAT_MEMORY_TICKS) {
+            this.favoriteHabitat = habitat;
+            owner.sendSystemMessage(Component.translatable(
+                    "message.brownie.habitat.discovered",
+                    Component.translatable(this.getFavoriteHabitatNameKey())));
+        }
+
+        if (this.isInFavoriteHabitat() && this.tickCount % 1200 == 0
+                && !this.isNightTime() && !this.isGrooming()) {
+            this.setMood(MOOD_HAPPY);
+        }
+    }
+
+    private int detectCurrentHabitat() {
+        BlockPos origin = this.blockPosition();
+        var biome = this.level().getBiome(origin);
+        int flowers = 0;
+        int leaves = 0;
+        int water = 0;
+        int snow = 0;
+
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    var state = this.level().getBlockState(origin.offset(dx, dy, dz));
+                    if (state.is(BlockTags.FLOWERS)) flowers++;
+                    if (state.is(BlockTags.LEAVES)) leaves++;
+                    if (state.is(Blocks.WATER)) water++;
+                    if (state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK)
+                            || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.ICE)) snow++;
+                }
+            }
+        }
+
+        if (this.level().precipitationAt(origin) == Biome.Precipitation.SNOW || snow >= 3) {
+            return HABITAT_SNOWY;
+        }
+        if (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA)
+                || biome.is(BiomeTags.IS_JUNGLE) || leaves >= 12) {
+            return HABITAT_FOREST;
+        }
+        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) || water >= 4) {
+            return HABITAT_WATERSIDE;
+        }
+        if (flowers >= 3) {
+            return HABITAT_FLOWER_FIELDS;
+        }
+        return HABITAT_OPEN_FIELDS;
+    }
+
+    public int getCurrentHabitat() {
+        return this.currentHabitat;
+    }
+
+    public int getFavoriteHabitat() {
+        return this.favoriteHabitat;
+    }
+
+    public boolean hasFavoriteHabitat() {
+        return this.favoriteHabitat != HABITAT_UNDECIDED;
+    }
+
+    public boolean isInFavoriteHabitat() {
+        return this.hasFavoriteHabitat() && this.currentHabitat == this.favoriteHabitat;
+    }
+
+    public String getCurrentHabitatNameKey() {
+        return habitatNameKey(this.currentHabitat);
+    }
+
+    public String getFavoriteHabitatNameKey() {
+        return habitatNameKey(this.favoriteHabitat);
+    }
+
+    private static String habitatNameKey(int habitat) {
+        return switch (habitat) {
+            case HABITAT_FOREST -> "message.brownie.habitat.name.forest";
+            case HABITAT_FLOWER_FIELDS -> "message.brownie.habitat.name.flowers";
+            case HABITAT_SNOWY -> "message.brownie.habitat.name.snowy";
+            case HABITAT_WATERSIDE -> "message.brownie.habitat.name.waterside";
+            case HABITAT_OPEN_FIELDS -> "message.brownie.habitat.name.open";
+            default -> "message.brownie.habitat.name.unknown";
+        };
+    }
+
     public int getPersonality() {
         return this.entityData.get(DATA_PERSONALITY);
     }
@@ -910,6 +1042,7 @@ public final class BrownieEntity extends Horse {
         output.putInt("BrownieBond", this.getBond());
         output.putInt("BrownieFavoriteTreat", this.getFavoriteTreat());
         output.putInt("BrowniePersonality", this.getPersonality());
+        output.putInt("BrownieFavoriteHabitat", this.favoriteHabitat);
         output.putInt("BrownieCleanliness", this.getCleanliness());
         if (this.hasFavoriteRestSpot()) {
             output.putBoolean("BrownieHasFavoriteRestSpot", true);
@@ -943,6 +1076,13 @@ public final class BrownieEntity extends Horse {
         // Old worlds without this field keep a predictable apple preference.
         this.setFavoriteTreat(input.getIntOr("BrownieFavoriteTreat", 3));
         this.setPersonality(input.getIntOr("BrowniePersonality", PERSONALITY_CURIOUS));
+        int savedHabitat = input.getIntOr("BrownieFavoriteHabitat", HABITAT_UNDECIDED);
+        this.favoriteHabitat = savedHabitat >= 0 && savedHabitat < HABITAT_COUNT
+                ? savedHabitat : HABITAT_UNDECIDED;
+        this.observedHabitat = HABITAT_UNDECIDED;
+        this.habitatExposureTicks = 0;
+        this.currentHabitat = HABITAT_OPEN_FIELDS;
+        this.nextHabitatSampleTick = 0;
         this.setCleanliness(input.getIntOr("BrownieCleanliness", 100));
         this.favoriteRestSpot = null;
         this.favoriteRestDimension = "";

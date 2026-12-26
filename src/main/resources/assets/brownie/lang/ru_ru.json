@@ -92,5 +92,16 @@
   "message.brownie.personality.description.sleepy": "Брауни любит покой и передышки. Он чаще устраивает дневной отдых, реже отправляется исследовать окрестности и играть.",
   "message.brownie.personality.description.cautious": "Брауни осторожен и предпочитает держаться поближе к хозяину. Он редко уходит далеко и нечасто начинает шумные игры.",
   "message.brownie.personality.description.affectionate": "Брауни очень привязан к хозяину. Он держится ближе, чаще радуется встречам и любит спокойное время рядом.",
-  "menu.brownie.personality_value": "Характер: %1$s"
+  "menu.brownie.personality_value": "Характер: %1$s",
+  "message.brownie.habitat.name.forest": "Лес",
+  "message.brownie.habitat.name.flowers": "Цветочные поля",
+  "message.brownie.habitat.name.snowy": "Снежные места",
+  "message.brownie.habitat.name.waterside": "Берега и водоёмы",
+  "message.brownie.habitat.name.open": "Открытые равнины",
+  "message.brownie.habitat.name.unknown": "Неизвестная местность",
+  "message.brownie.habitat.discovered": "Брауни полюбил эту местность: %1$s! Здесь он чувствует себя особенно уютно.",
+  "message.brownie.habitat.favorite": "Любимая местность Брауни: %1$s. Здесь он охотнее исследует окрестности, отдыхает и рассматривает природу.",
+  "message.brownie.habitat.learning": "Брауни пока изучает местность: %1$s. Проведите здесь вместе ещё немного времени.",
+  "menu.brownie.habitat.favorite": "Любимая местность: %1$s",
+  "menu.brownie.habitat.learning": "Изучает местность: %1$s"
 }

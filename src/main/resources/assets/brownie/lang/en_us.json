@@ -92,5 +92,16 @@
   "message.brownie.personality.description.sleepy": "Brownie enjoys peace and quiet. He takes daytime rests more often and explores or plays less frequently.",
   "message.brownie.personality.description.cautious": "Brownie is careful and prefers staying close to his owner. He rarely wanders far and seldom starts energetic games.",
   "message.brownie.personality.description.affectionate": "Brownie is very attached to his owner. He stays closer, is more cheerful at greetings and enjoys quiet time nearby.",
-  "menu.brownie.personality_value": "Personality: %1$s"
+  "menu.brownie.personality_value": "Personality: %1$s",
+  "message.brownie.habitat.name.forest": "Woodlands",
+  "message.brownie.habitat.name.flowers": "Flower fields",
+  "message.brownie.habitat.name.snowy": "Snowy places",
+  "message.brownie.habitat.name.waterside": "Riversides and shores",
+  "message.brownie.habitat.name.open": "Open plains",
+  "message.brownie.habitat.name.unknown": "Unknown landscape",
+  "message.brownie.habitat.discovered": "Brownie has grown fond of this place: %1$s! He feels especially at home here.",
+  "message.brownie.habitat.favorite": "Brownie's favorite landscape: %1$s. He is more likely to explore, rest and watch nature here.",
+  "message.brownie.habitat.learning": "Brownie is still getting to know this landscape: %1$s. Spend a little more time here together.",
+  "menu.brownie.habitat.favorite": "Favorite landscape: %1$s",
+  "menu.brownie.habitat.learning": "Learning this landscape: %1$s"
 }

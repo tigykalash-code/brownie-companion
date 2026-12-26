@@ -427,6 +427,7 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             brownie.reactToOwner(player);
+            brownie.tickHabitatPreference(player);
 
             if (brownie.isGrooming()) {
                 brownie.getNavigation().stop();

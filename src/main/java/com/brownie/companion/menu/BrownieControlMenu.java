@@ -104,13 +104,31 @@ public final class BrownieControlMenu extends ChestMenu {
                 Component.translatable("menu.brownie.coat_value", Component.translatable(coatKey()))));
         panel.setItem(21, named(brownie.isStaying() ? Items.BED.red() : Items.BED.green(),
                 brownie.isStaying() ? "menu.brownie.state_home" : "menu.brownie.state_follow"));
-        panel.setItem(22, named(personalityItem(), Component.translatable(
-                "menu.brownie.personality_value", Component.translatable(brownie.getPersonalityNameKey()))));
+        panel.setItem(22, named(habitatItem(), habitatLabel()));
         panel.setItem(23, named(favoriteTreatItem(), favoriteTreatKey()));
         panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
         panel.setItem(25, named(habitItem(), habitLabel()));
         panel.setItem(26, named(Items.BRUSH,
                 Component.translatable("menu.brownie.cleanliness_value", brownie.getCleanliness())));
+    }
+
+    private Item habitatItem() {
+        return switch (brownie.hasFavoriteHabitat()
+                ? brownie.getFavoriteHabitat() : brownie.getCurrentHabitat()) {
+            case BrownieEntity.HABITAT_FOREST -> Items.OAK_LEAVES;
+            case BrownieEntity.HABITAT_FLOWER_FIELDS -> Items.POPPY;
+            case BrownieEntity.HABITAT_SNOWY -> Items.SNOWBALL;
+            case BrownieEntity.HABITAT_WATERSIDE -> Items.WATER_BUCKET;
+            default -> Items.GRASS_BLOCK;
+        };
+    }
+
+    private Component habitatLabel() {
+        return brownie.hasFavoriteHabitat()
+                ? Component.translatable("menu.brownie.habitat.favorite",
+                        Component.translatable(brownie.getFavoriteHabitatNameKey()))
+                : Component.translatable("menu.brownie.habitat.learning",
+                        Component.translatable(brownie.getCurrentHabitatNameKey()));
     }
 
     private Item personalityItem() {
@@ -244,6 +262,11 @@ public final class BrownieControlMenu extends ChestMenu {
                         Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
                 case 6 -> player.sendSystemMessage(Component.translatable(brownie.getPersonalityDescriptionKey()));
                 case 7 -> player.sendSystemMessage(Component.translatable(favoriteTreatKey() + ".hint"));
+                case 22 -> player.sendSystemMessage(brownie.hasFavoriteHabitat()
+                        ? Component.translatable("message.brownie.habitat.favorite",
+                                Component.translatable(brownie.getFavoriteHabitatNameKey()))
+                        : Component.translatable("message.brownie.habitat.learning",
+                                Component.translatable(brownie.getCurrentHabitatNameKey())));
                 case 8 -> player.sendSystemMessage(Component.translatable("menu.brownie.close.hint"));
                 case 25 -> {
                     BlockPos spot = brownie.getFavoriteRestSpot();
