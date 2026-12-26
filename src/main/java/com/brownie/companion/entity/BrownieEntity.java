@@ -45,6 +45,8 @@ public final class BrownieEntity extends Horse {
     // Runtime-only proximity state; it is recalculated after joining a world.
     private double lastOwnerDistanceSquared = Double.NaN;
     private int lastGreetingTick = -1200;
+    private boolean exploring;
+    private int explorationTicksLeft;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -78,8 +80,7 @@ public final class BrownieEntity extends Horse {
             return;
         }
 
-        long timeOfDay = Math.floorMod(this.level().getDefaultClockTime(), 24000L);
-        if (timeOfDay >= 13000L && timeOfDay < 23000L) {
+        if (this.isNightTime()) {
             this.setMood(MOOD_SLEEPY);
             return;
         }
@@ -111,7 +112,7 @@ public final class BrownieEntity extends Horse {
                 && distanceSquared <= 16.0D;
         boolean greetingReady = this.tickCount - this.lastGreetingTick >= 600;
 
-        if (approaching && greetingReady && !this.isStaying()) {
+        if (approaching && greetingReady && !this.isStaying() && !this.isExploring()) {
             this.lastGreetingTick = this.tickCount;
             this.setMood(MOOD_HAPPY);
             this.getLookControl().setLookAt(owner, 35.0F, 25.0F);
@@ -152,10 +153,79 @@ public final class BrownieEntity extends Horse {
         this.staying = staying;
         this.setNoAi(staying);
         if (staying) {
+            this.stopExploration();
             this.addTag(LEGACY_STAY_TAG);
         } else {
             this.removeTag(LEGACY_STAY_TAG);
         }
+    }
+
+    /** True during the normal night hours used by Brownie's rest routine. */
+    public boolean isNightTime() {
+        long timeOfDay = Math.floorMod(this.level().getDefaultClockTime(), 24000L);
+        return timeOfDay >= 13000L && timeOfDay < 23000L;
+    }
+
+    public boolean isExploring() {
+        return this.exploring;
+    }
+
+    /**
+     * Starts a short, low-speed stroll around the owner. The destination is kept
+     * deliberately close; vanilla path navigation chooses a reachable route.
+     */
+    public boolean tryStartExploration(Player owner) {
+        if (this.isStaying() || this.isNightTime()
+                || this.distanceToSqr(owner) > 16.0D
+                || this.tickCount % 240 != 0
+                || this.getRandom().nextInt(3) != 0) {
+            return false;
+        }
+
+        int radius = this.getBond() >= 75 ? 4 : this.getBond() >= 25 ? 3 : 2;
+        for (int attempt = 0; attempt < 4; attempt++) {
+            int dx = this.getRandom().nextInt(radius * 2 + 1) - radius;
+            int dz = this.getRandom().nextInt(radius * 2 + 1) - radius;
+            if (dx == 0 && dz == 0) {
+                continue;
+            }
+
+            double targetX = Math.floor(this.getX()) + dx + 0.5D;
+            double targetZ = Math.floor(this.getZ()) + dz + 0.5D;
+            if (this.getNavigation().moveTo(targetX, this.getY(), targetZ, 0.72D)) {
+                this.exploring = true;
+                this.explorationTicksLeft = 14;
+                this.setMood(MOOD_CURIOUS);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Keeps an exploration stroll active briefly, but cancels it if the owner
+     * leaves the area, bedtime begins, or the path finishes.
+     */
+    public boolean tickExploration(Player owner) {
+        if (!this.exploring) {
+            return false;
+        }
+
+        this.explorationTicksLeft--;
+        if (this.isStaying() || this.isNightTime()
+                || this.distanceToSqr(owner) > 64.0D
+                || this.explorationTicksLeft <= 0
+                || this.getNavigation().isDone()) {
+            this.stopExploration();
+            return false;
+        }
+        return true;
+    }
+
+    public void stopExploration() {
+        this.exploring = false;
+        this.explorationTicksLeft = 0;
+        this.getNavigation().stop();
     }
 
     public int getCoatStyle() {

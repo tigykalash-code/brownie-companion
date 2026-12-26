@@ -48,5 +48,8 @@
   "menu.brownie.panel_hint": "Status information",
   "message.brownie.feed_hint": "Hold an apple, carrot, wheat, sugar or golden carrot, then click the feed button.",
   "message.brownie.personality": "Brownie is curious and friendly. He enjoys treats, looks around and prefers staying near a close friend.",
-  "message.brownie.greeting.friend": "Brownie happily turns toward you — he missed you!"
+  "message.brownie.greeting.friend": "Brownie happily turns toward you — he missed you!",
+  "menu.brownie.habit.exploring": "Habit: exploring nearby",
+  "menu.brownie.habit.resting": "Habit: resting at night",
+  "menu.brownie.habit.nearby": "Habit: staying nearby"
 }
