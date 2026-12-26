@@ -7,20 +7,23 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Server-side control panel presented as a 3-row chest:
- * top row = actions, middle row = live status, bottom row = Brownie's 9-slot bag.
- * The client uses vanilla GENERIC_9x3 rendering; clicks on the first 18 slots are
- * intercepted here and never move the decorative control items.
+ * Brownie's four-row chest menu:
+ * row 1 = actions, row 2 = bond meter, row 3 = live status, row 4 = personal bag.
+ * Decorative controls are server-side click targets and cannot be moved as items.
  */
 public final class BrownieControlMenu extends ChestMenu {
-    private static final int CONTROL_SLOTS = 18;
-    private static final int BAG_START = 18;
+    private static final int CONTROL_END = 27;
+    private static final int BAG_START = 27;
+    private static final int BAG_SIZE = 9;
+    private static final int PANEL_SIZE = 36;
+
     private final BrownieEntity brownie;
     private final SimpleContainer panel;
 
@@ -30,27 +33,32 @@ public final class BrownieControlMenu extends ChestMenu {
 
     private BrownieControlMenu(int id, Inventory playerInventory, Player player,
                                BrownieEntity brownie, SimpleContainer panel) {
-        super(MenuType.GENERIC_9x3, id, playerInventory, panel, 3);
+        super(MenuType.GENERIC_9x4, id, playerInventory, panel, 4);
         this.brownie = brownie;
         this.panel = panel;
         refreshPanel();
     }
 
     private static SimpleContainer createPanel(BrownieEntity brownie) {
-        SimpleContainer panel = new SimpleContainer(27);
-        for (int i = 0; i < 9; i++) {
+        SimpleContainer panel = new SimpleContainer(PANEL_SIZE);
+        for (int i = 0; i < BAG_SIZE; i++) {
             panel.setItem(BAG_START + i, brownie.getStorage().getItem(i).copy());
         }
         return panel;
     }
 
-    private static ItemStack named(net.minecraft.world.item.Item item, String translationKey) {
+    private static ItemStack named(Item item, String translationKey) {
+        return named(item, Component.translatable(translationKey));
+    }
+
+    private static ItemStack named(Item item, Component name) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.translatable(translationKey));
+        stack.set(DataComponents.CUSTOM_NAME, name);
         return stack;
     }
 
     private void refreshPanel() {
+        // Action row.
         panel.setItem(0, named(brownie.isStaying() ? Items.OAK_DOOR : Items.LEAD,
                 brownie.isStaying() ? "menu.brownie.follow" : "menu.brownie.stay"));
         panel.setItem(1, named(Items.BOOK, "menu.brownie.bond"));
@@ -62,29 +70,45 @@ public final class BrownieControlMenu extends ChestMenu {
         panel.setItem(7, named(Items.CHEST, "menu.brownie.bag"));
         panel.setItem(8, named(Items.BARRIER, "menu.brownie.close_hint"));
 
+        // Nine-segment bond meter. ColorCollection replaces the old per-color item constants in 26.3.
         int bond = brownie.getBond();
         for (int i = 0; i < 9; i++) {
-            ItemStack bar = named(i * 100 / 9 < bond ? Items.LIME_STAINED_GLASS_PANE
-                    : Items.GRAY_STAINED_GLASS_PANE, "menu.brownie.bond_segment");
-            panel.setItem(9 + i, bar);
+            Item segment = (i * 100 / 9) < bond
+                    ? Items.STAINED_GLASS_PANE.lime()
+                    : Items.STAINED_GLASS_PANE.gray();
+            panel.setItem(9 + i, named(segment,
+                    Component.translatable("menu.brownie.bond_segment", bond)));
         }
-        panel.setItem(13, named(moodItem(), "menu.brownie.mood_value"));
-        panel.setItem(14, named(stageItem(), "menu.brownie.stage_value"));
-        panel.setItem(15, named(coatItem(), "menu.brownie.coat_value"));
-        panel.setItem(16, named(brownie.isStaying() ? Items.RED_BED : Items.GREEN_BED,
+
+        // Live status row.
+        panel.setItem(18, named(moodItem(),
+                Component.translatable("menu.brownie.mood_value", Component.translatable(moodKey()))));
+        panel.setItem(19, named(stageItem(),
+                Component.translatable("menu.brownie.stage_value",
+                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
+        panel.setItem(20, named(coatItem(),
+                Component.translatable("menu.brownie.coat_value", Component.translatable(coatKey()))));
+        panel.setItem(21, named(brownie.isStaying() ? Items.BED.red() : Items.BED.green(),
                 brownie.isStaying() ? "menu.brownie.state_home" : "menu.brownie.state_follow"));
+        panel.setItem(22, named(Items.NAME_TAG, "menu.brownie.personality_value"));
+        panel.setItem(23, named(Items.GOLDEN_CARROT,
+                Component.translatable("menu.brownie.bond.current", bond,
+                        Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
+        panel.setItem(24, named(Items.CHEST, "menu.brownie.bag_value"));
+        panel.setItem(25, named(Items.STAINED_GLASS_PANE.lightGray(), "menu.brownie.panel_hint"));
+        panel.setItem(26, named(Items.STAINED_GLASS_PANE.lightGray(), "menu.brownie.panel_hint"));
     }
 
-    private net.minecraft.world.item.Item moodItem() {
+    private Item moodItem() {
         return switch (brownie.getMood()) {
             case BrownieEntity.MOOD_CURIOUS -> Items.SPYGLASS;
             case BrownieEntity.MOOD_HAPPY -> Items.CAKE;
-            case BrownieEntity.MOOD_SLEEPY -> Items.WHITE_BED;
+            case BrownieEntity.MOOD_SLEEPY -> Items.BED.white();
             default -> Items.POPPY;
         };
     }
 
-    private net.minecraft.world.item.Item stageItem() {
+    private Item stageItem() {
         return switch (brownie.getBondStage()) {
             case 1 -> Items.COPPER_INGOT;
             case 2 -> Items.GOLD_INGOT;
@@ -93,24 +117,33 @@ public final class BrownieControlMenu extends ChestMenu {
         };
     }
 
-    private net.minecraft.world.item.Item coatItem() {
+    private Item coatItem() {
         return switch (brownie.getCoatStyle()) {
             case 1 -> Items.SNOWBALL;
-            case 2 -> Items.ORANGE_DYE;
-            default -> Items.BROWN_DYE;
+            case 2 -> Items.DYE.orange();
+            default -> Items.DYE.brown();
         };
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (slotId >= 0 && slotId < CONTROL_SLOTS) {
-            if (clickType != ClickType.PICKUP && clickType != ClickType.QUICK_MOVE) return;
-            if (!brownie.isOwnedBy(player) || brownie.isRemoved()) return;
+    public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        // Slots 0-26 are controls/status. Never let a click, drag or hotbar swap move them.
+        if (slotId >= 0 && slotId < CONTROL_END) {
+            if (slotId >= 9 || input != ContainerInput.PICKUP) {
+                return;
+            }
+            if (!brownie.isOwnedBy(player) || brownie.isRemoved()) {
+                return;
+            }
+
             switch (slotId) {
                 case 0 -> {
                     brownie.setStaying(!brownie.isStaying());
-                    if (brownie.isStaying()) brownie.getNavigation().stop();
-                    else brownie.getNavigation().moveTo(player, 1.1D);
+                    if (brownie.isStaying()) {
+                        brownie.getNavigation().stop();
+                    } else {
+                        brownie.getNavigation().moveTo(player, 1.1D);
+                    }
                     brownie.setMood(BrownieEntity.MOOD_HAPPY);
                     player.sendSystemMessage(Component.translatable(brownie.isStaying()
                             ? "message.brownie.mode.stay" : "message.brownie.mode.follow"));
@@ -131,19 +164,21 @@ public final class BrownieControlMenu extends ChestMenu {
                 }
                 case 5 -> feedFromHand(player);
                 case 6 -> player.sendSystemMessage(Component.translatable("message.brownie.personality"));
-                default -> { }
+                default -> {
+                    // The bag is already visible in the bottom row; other controls are informational.
+                }
             }
+
             refreshPanel();
             broadcastChanges();
             return;
         }
-        if (slotId >= BAG_START && slotId < BAG_START + 9) {
-            super.clicked(slotId, button, clickType, player);
+
+        if (slotId >= BAG_START && slotId < BAG_START + BAG_SIZE) {
+            super.clicked(slotId, button, input, player);
             return;
         }
-        // Prevent shift-clicks from putting player items into the decorative panel.
-        if (clickType == ClickType.QUICK_MOVE) return;
-        super.clicked(slotId, button, clickType, player);
+        super.clicked(slotId, button, input, player);
     }
 
     private void feedFromHand(Player player) {
@@ -162,10 +197,13 @@ public final class BrownieControlMenu extends ChestMenu {
             return;
         }
         int gained = brownie.increaseBond(value);
-        if (gained > 0 && !player.getAbilities().instabuild) held.shrink(1);
+        if (gained > 0 && !player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
         brownie.setMood(BrownieEntity.MOOD_HAPPY);
         player.sendSystemMessage(Component.translatable("message.brownie.feed",
-                brownie.getBond(), Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
+                brownie.getBond(),
+                Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
     }
 
     private String moodKey() {
@@ -187,14 +225,21 @@ public final class BrownieControlMenu extends ChestMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // The control panel is intentionally click-operated; avoid shifting its icons.
+        // Shift-click is disabled for now so decorative control items can never enter the bag.
         return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return !brownie.isRemoved()
+                && brownie.isOwnedBy(player)
+                && brownie.distanceToSqr(player) < 64.0D;
     }
 
     @Override
     public void removed(Player player) {
         super.removed(player);
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < BAG_SIZE; i++) {
             brownie.getStorage().setItem(i, panel.getItem(BAG_START + i).copy());
         }
     }
