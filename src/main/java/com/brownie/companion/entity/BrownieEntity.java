@@ -20,13 +20,20 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 /**
- * Brownie's entity-owned storage, persistent identity and synchronized coat.
+ * Brownie's entity-owned storage, persistent identity and synchronized appearance/personality.
  */
 public final class BrownieEntity extends Horse {
     private static final int STORAGE_SIZE = 9;
     private static final String LEGACY_STAY_TAG = "brownie_mode_stay";
     private static final EntityDataAccessor<Integer> DATA_COAT_STYLE =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_MOOD =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+
+    public static final int MOOD_CALM = 0;
+    public static final int MOOD_CURIOUS = 1;
+    public static final int MOOD_HAPPY = 2;
+    public static final int MOOD_SLEEPY = 3;
 
     private UUID ownerUuid;
     private boolean staying;
@@ -49,6 +56,7 @@ public final class BrownieEntity extends Horse {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_COAT_STYLE, 0);
+        builder.define(DATA_MOOD, MOOD_CALM);
     }
 
     public void setOwner(UUID ownerUuid) {
@@ -93,6 +101,14 @@ public final class BrownieEntity extends Horse {
         this.entityData.set(DATA_COAT_STYLE, Math.max(0, Math.min(2, style)));
     }
 
+    public int getMood() {
+        return this.entityData.get(DATA_MOOD);
+    }
+
+    public void setMood(int mood) {
+        this.entityData.set(DATA_MOOD, Math.max(MOOD_CALM, Math.min(MOOD_SLEEPY, mood)));
+    }
+
     public SimpleContainer getStorage() {
         return this.storage;
     }
@@ -119,6 +135,7 @@ public final class BrownieEntity extends Horse {
         }
         output.putBoolean("BrownieStaying", this.staying);
         output.putInt("BrownieCoatStyle", this.getCoatStyle());
+        output.putInt("BrownieMood", this.getMood());
         ContainerHelper.saveAllItems(output.child("BrownieStorage"), this.storage.getItems(), true);
     }
 
@@ -138,6 +155,7 @@ public final class BrownieEntity extends Horse {
 
         this.setStaying(input.getBooleanOr("BrownieStaying", this.entityTags().contains(LEGACY_STAY_TAG)));
         this.setCoatStyle(input.getIntOr("BrownieCoatStyle", 0));
+        this.setMood(input.getIntOr("BrownieMood", MOOD_CALM));
         this.storage.clearContent();
         ContainerHelper.loadAllItems(input.childOrEmpty("BrownieStorage"), this.storage.getItems());
     }
