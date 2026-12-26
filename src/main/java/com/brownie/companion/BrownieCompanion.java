@@ -89,7 +89,9 @@ public final class BrownieCompanion implements ModInitializer {
                 .then(Commands.literal("follow")
                         .executes(context -> setStayMode(context.getSource(), false)))
                 .then(Commands.literal("stay")
-                        .executes(context -> setStayMode(context.getSource(), true))));
+                        .executes(context -> setStayMode(context.getSource(), true)))
+                .then(Commands.literal("status")
+                        .executes(context -> showStatus(context.getSource())));
     }
 
     private static int setStayMode(CommandSourceStack source, boolean stay) throws CommandSyntaxException {
@@ -112,6 +114,25 @@ public final class BrownieCompanion implements ModInitializer {
             brownie.setNoAi(false);
             source.sendSuccess(() -> Component.translatable("message.brownie.mode.follow"), false);
         }
+        return 1;
+    }
+
+    private static int showStatus(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<Horse> companion = findCompanion(player);
+
+        if (companion.isEmpty()) {
+            source.sendFailure(Component.translatable("message.brownie.not_found"));
+            return 0;
+        }
+
+        boolean staying = companion.get().entityTags().contains(STAY_TAG);
+        source.sendSuccess(
+                () -> Component.translatable(staying
+                        ? "message.brownie.status.stay"
+                        : "message.brownie.status.follow"),
+                false
+        );
         return 1;
     }
 
