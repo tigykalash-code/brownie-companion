@@ -1,8 +1,10 @@
 {
   "entity.brownie.companion": "Брауни",
-  "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ по нему открывает снаряжение, Shift+ПКМ переключает режим. Команда /brownie call позовёт его.",
+  "container.brownie.storage": "Сумка Брауни",
+  "message.brownie.first_spawn": "Рядом появился Брауни! ПКМ открывает его сумку на 9 слотов, Shift+ПКМ переключает режим.",
   "message.brownie.not_found": "Брауни не найден поблизости. Подойди ближе и попробуй снова.",
   "message.brownie.not_owner": "Брауни откликается только на своего хозяина.",
+  "message.brownie.bag_too_far": "Подойди ближе к Брауни, чтобы открыть его сумку.",
   "message.brownie.mode.follow": "Брауни снова следует за тобой.",
   "message.brownie.mode.stay": "Брауни останется на месте.",
   "message.brownie.status.follow": "Сейчас Брауни следует за тобой.",

@@ -28,8 +28,8 @@ import java.util.Optional;
 /**
  * Brownie Companion entry point.
  *
- * Brownie has a dedicated entity type. The current visual model is still a
- * temporary vanilla horse renderer while the custom pony model is in progress.
+ * Brownie has a dedicated entity type and a persistent nine-slot companion bag.
+ * Its visual model is still a temporary vanilla horse renderer.
  */
 public final class BrownieCompanion implements ModInitializer {
     public static final String MOD_ID = "brownie";
@@ -37,7 +37,6 @@ public final class BrownieCompanion implements ModInitializer {
 
     private static final String FIRST_SPAWN_TAG = "brownie_first_spawn_done";
     private static final String COMPANION_TAG = "brownie_companion";
-    private static final String STAY_TAG = "brownie_mode_stay";
     private static final String OWNER_TAG_PREFIX = "brownie_owner_";
 
     private static int followTickCounter = 0;
@@ -71,21 +70,19 @@ public final class BrownieCompanion implements ModInitializer {
                 return InteractionResult.SUCCESS;
             }
 
-            if (!brownie.entityTags().contains(ownerTag(serverPlayer))) {
+            if (!brownie.isOwnedBy(serverPlayer)) {
                 serverPlayer.sendSystemMessage(Component.translatable("message.brownie.not_owner"));
                 return InteractionResult.SUCCESS;
             }
 
             if (player.isShiftKeyDown()) {
-                boolean stay = !brownie.entityTags().contains(STAY_TAG);
+                boolean stay = !brownie.isStaying();
                 applyMode(brownie, stay);
                 serverPlayer.sendSystemMessage(Component.translatable(
                         stay ? "message.brownie.mode.stay" : "message.brownie.mode.follow"
                 ));
             } else {
-                // Opens the horse equipment window until Brownie's dedicated
-                // companion menu and storage slots are implemented.
-                brownie.openCustomInventoryScreen(serverPlayer);
+                brownie.openStorage(serverPlayer);
             }
 
             return InteractionResult.SUCCESS;
@@ -116,6 +113,8 @@ public final class BrownieCompanion implements ModInitializer {
         brownie.setPersistenceRequired();
         brownie.addTag(COMPANION_TAG);
         brownie.addTag(ownerTag(player));
+        brownie.setOwner(player.getUUID());
+        brownie.setStaying(false);
 
         if (level.addFreshEntity(brownie)) {
             player.addTag(FIRST_SPAWN_TAG);
@@ -137,6 +136,8 @@ public final class BrownieCompanion implements ModInitializer {
                 .executes(context -> showStatus(context.getSource())));
         brownieCommand.then(Commands.literal("call")
                 .executes(context -> callBrownie(context.getSource())));
+        brownieCommand.then(Commands.literal("bag")
+                .executes(context -> openBag(context.getSource())));
 
         dispatcher.register(brownieCommand);
     }
@@ -160,14 +161,23 @@ public final class BrownieCompanion implements ModInitializer {
         return 1;
     }
 
+    private static int openBag(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<BrownieEntity> companion = findCompanion(player);
+
+        if (companion.isEmpty()) {
+            source.sendFailure(Component.translatable("message.brownie.not_found"));
+            return 0;
+        }
+
+        companion.get().openStorage(player);
+        return 1;
+    }
+
     private static void applyMode(BrownieEntity brownie, boolean stay) {
+        brownie.setStaying(stay);
         if (stay) {
-            brownie.addTag(STAY_TAG);
-            brownie.setNoAi(true);
             brownie.getNavigation().stop();
-        } else {
-            brownie.removeTag(STAY_TAG);
-            brownie.setNoAi(false);
         }
     }
 
@@ -221,9 +231,8 @@ public final class BrownieCompanion implements ModInitializer {
             return 0;
         }
 
-        boolean staying = companion.get().entityTags().contains(STAY_TAG);
         source.sendSuccess(
-                () -> Component.translatable(staying
+                () -> Component.translatable(companion.get().isStaying()
                         ? "message.brownie.status.stay"
                         : "message.brownie.status.follow"),
                 false
@@ -244,7 +253,7 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             BrownieEntity brownie = companion.get();
-            if (brownie.entityTags().contains(STAY_TAG)) {
+            if (brownie.isStaying()) {
                 brownie.getNavigation().stop();
                 continue;
             }
@@ -259,13 +268,12 @@ public final class BrownieCompanion implements ModInitializer {
     }
 
     private static Optional<BrownieEntity> findCompanion(ServerPlayer player) {
-        String ownerTag = ownerTag(player);
         ServerLevel level = (ServerLevel) player.level();
         return level.getEntitiesOfClass(
                 BrownieEntity.class,
                 player.getBoundingBox().inflate(512.0D),
                 entity -> entity.entityTags().contains(COMPANION_TAG)
-                        && entity.entityTags().contains(ownerTag)
+                        && entity.isOwnedBy(player)
         ).stream().findFirst();
     }
 

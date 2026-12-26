@@ -1,8 +1,10 @@
 {
   "entity.brownie.companion": "Brownie",
-  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open equipment, Shift+right-click to switch modes. Use /brownie call to summon Brownie nearby.",
+  "container.brownie.storage": "Brownie's Bag",
+  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the 9-slot bag, Shift+right-click to switch modes.",
   "message.brownie.not_found": "Brownie was not found nearby. Move closer and try again.",
   "message.brownie.not_owner": "Brownie only responds to their owner.",
+  "message.brownie.bag_too_far": "Move closer to Brownie to open the bag.",
   "message.brownie.mode.follow": "Brownie is following you again.",
   "message.brownie.mode.stay": "Brownie will stay here.",
   "message.brownie.status.follow": "Brownie is currently following you.",

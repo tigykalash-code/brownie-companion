@@ -4,23 +4,23 @@ A friendly pony companion mod for **Minecraft Java 26.3** using Fabric.
 
 ## Current milestone
 
-- The first join on a world creates one persistent companion near that player.
-- The prototype companion is currently a clearly temporary vanilla horse stand-in named **Brownie**. The custom pony entity, model and renderer are still in development.
-- Use `/brownie follow` to make Brownie follow you.
-- Use `/brownie stay` to make Brownie stay in place.
-- The first-spawn flag is stored on the player, so reconnecting does not create another companion.
+- The first join on a world creates one persistent Brownie companion near that player.
+- Brownie is a dedicated entity type. Its visual model and renderer are still being replaced; the current preview uses the vanilla horse renderer.
+- Right-click Brownie with an empty hand to open its own **9-slot bag**.
+- The bag contents, owner UUID and follow/stay mode are saved with Brownie's entity data.
+- Shift + right-click switches between follow and stay modes.
+- Commands: /brownie follow, /brownie stay, /brownie status, /brownie call and /brownie bag.
+- The bag can only be opened by the owner and while standing nearby.
 
 ## Build
 
 Requirements: JDK 25 and Gradle 9.6.
 
-```bash
-gradle build
-```
+    gradle build
 
-The JAR is written to `build/libs/`.
+The JAR is written to build/libs/.
 
-GitHub Actions also builds the mod on every push and pull request. Download the `brownie-companion-jar` artifact from the workflow run.
+GitHub Actions builds the mod on every push and pull request. Download the brownie-companion-jar artifact from the workflow run.
 
 ## Compatibility
 
@@ -33,10 +33,9 @@ GitHub Actions also builds the mod on every push and pull request. Download the 
 
 ## Planned work
 
-1. Replace the temporary horse with Brownie's custom entity, model, renderer and animations.
-2. Add server-synchronised follow/stay state to the custom entity.
-3. Add a safe companion inventory.
-4. Add the normal, winter and autumn skins with an in-game selector.
-5. Persist companion settings and inventory across world reloads.
+1. Replace the temporary horse visuals with Brownie's custom pony model, renderer and animations.
+2. Add the normal, winter and autumn coats with an in-game selector.
+3. Build a dedicated Brownie menu with mode and appearance buttons.
+4. Add companion personality and small ambient behaviours.
 
 This repository is an active work in progress. A successful CI build confirms compilation, not yet in-game gameplay testing.
