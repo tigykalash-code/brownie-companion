@@ -27,6 +27,7 @@ public final class BrownieRenderer extends MobRenderer<BrownieEntity, BrownieRen
     public void extractRenderState(BrownieEntity entity, BrownieRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.coatStyle = entity.getCoatStyle();
+        state.mood = entity.getMood();
     }
 
     @Override
