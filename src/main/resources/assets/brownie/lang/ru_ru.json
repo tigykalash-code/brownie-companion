@@ -5,5 +5,6 @@
   "message.brownie.mode.follow": "Брауни снова следует за тобой.",
   "message.brownie.mode.stay": "Брауни останется на месте.",
   "message.brownie.status.follow": "Сейчас Брауни следует за тобой.",
-  "message.brownie.status.stay": "Сейчас Брауни остаётся на месте."
+  "message.brownie.status.stay": "Сейчас Брауни остаётся на месте.",
+  "entity.brownie.brownie": "Брауни"
 }
