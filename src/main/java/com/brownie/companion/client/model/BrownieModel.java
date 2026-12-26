@@ -246,7 +246,20 @@ public final class BrownieModel extends EntityModel<BrownieRenderState> {
             this.frontRightLeg.xRot = -0.24F - bounce * 0.10F;
         }
 
-        if (state.sheltering && !state.grooming) {
+        if (state.dayResting && !state.grooming) {
+            float breathing = Mth.sin(idle * 0.055F);
+            this.body.y = 0.045F + breathing * 0.014F;
+            this.body.xRot = 0.025F;
+            this.head.xRot += 0.34F + breathing * 0.018F;
+            this.tail.xRot += 0.075F;
+            this.tail.yRot *= 0.30F;
+            this.frontLeftLeg.xRot = 0.10F;
+            this.frontRightLeg.xRot = 0.10F;
+            this.backLeftLeg.xRot = -0.06F;
+            this.backRightLeg.xRot = -0.06F;
+        }
+
+        if (state.sheltering && !state.grooming && !state.dayResting) {
             this.body.y = 0.025F + Mth.sin(idle * 0.045F) * 0.012F;
             this.head.xRot += 0.18F + Mth.sin(idle * 0.06F) * 0.018F;
             this.tail.yRot *= 0.45F;

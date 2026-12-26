@@ -157,6 +157,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private Item habitItem() {
+        if (brownie.isDayResting()) return Items.RED_BED;
         if (brownie.isSeekingShelter()) return Items.OAK_LEAVES;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return Items.BELL;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_SNOW) return Items.SNOWBALL;
@@ -170,6 +171,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private String habitKey() {
+        if (brownie.isDayResting()) return "menu.brownie.habit.day_rest";
         if (brownie.isSeekingShelter()) return "menu.brownie.habit.shelter";
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return "menu.brownie.habit.thunder";
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_SNOW) return "menu.brownie.habit.snow";

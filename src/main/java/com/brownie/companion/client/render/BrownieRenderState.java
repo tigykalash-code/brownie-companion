@@ -9,4 +9,5 @@ public final class BrownieRenderState extends LivingEntityRenderState {
     public boolean grooming;
     public int weatherReaction;
     public boolean sheltering;
+    public boolean dayResting;
 }

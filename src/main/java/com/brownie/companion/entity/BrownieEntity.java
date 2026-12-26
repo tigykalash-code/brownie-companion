@@ -49,6 +49,8 @@ public final class BrownieEntity extends Horse {
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_SHELTERING =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_DAY_RESTING =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int WEATHER_CLEAR = 0;
     public static final int WEATHER_RAIN = 1;
@@ -81,6 +83,8 @@ public final class BrownieEntity extends Horse {
     private BlockPos shelterTarget;
     private int shelterTicksLeft;
     private int nextShelterCheckTick;
+    private int dayRestTicks;
+    private int nextDayRestCheckTick;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -106,6 +110,7 @@ public final class BrownieEntity extends Horse {
         builder.define(DATA_GROOMING, false);
         builder.define(DATA_WEATHER_REACTION, WEATHER_CLEAR);
         builder.define(DATA_SHELTERING, false);
+        builder.define(DATA_DAY_RESTING, false);
         builder.define(DATA_PLAYFUL, false);
     }
 
@@ -228,6 +233,7 @@ public final class BrownieEntity extends Horse {
             this.stopExploration();
             this.stopPlantObservation();
             this.stopSeekingShelter();
+            this.stopDayRest();
             this.setPlayful(false);
             this.addTag(LEGACY_STAY_TAG);
         } else {
@@ -480,6 +486,69 @@ public final class BrownieEntity extends Horse {
         }
         this.shelterTarget = null;
         this.shelterTicksLeft = 0;
+    }
+
+    public boolean isDayResting() {
+        return this.entityData.get(DATA_DAY_RESTING);
+    }
+
+    /**
+     * Starts a brief daytime nap when Brownie is close to the owner, calm,
+     * on the ground and not dealing with bad weather or another activity.
+     */
+    public boolean tryStartDayRest(Player owner) {
+        if (this.isStaying() || this.isNightTime() || !this.onGround()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || this.isGrooming() || this.isSeekingShelter()
+                || this.isExploring() || this.isObservingPlants() || this.isPlayful()
+                || this.distanceToSqr(owner) > 25.0D
+                || this.tickCount < this.nextDayRestCheckTick) {
+            return false;
+        }
+
+        this.nextDayRestCheckTick = this.tickCount + 600;
+        int chance = this.getBond() >= 75 ? 35 : this.getBond() >= 50 ? 22 : 10;
+        if (this.getRandom().nextInt(100) >= chance) {
+            return false;
+        }
+
+        this.dayRestTicks = 80;
+        this.entityData.set(DATA_DAY_RESTING, true);
+        this.setMood(MOOD_SLEEPY);
+        this.getNavigation().stop();
+        this.getLookControl().setLookAt(owner, 20.0F, 15.0F);
+        return true;
+    }
+
+    /** Keeps the short daytime rest active; the follow routine resumes afterwards. */
+    public boolean tickDayRest(Player owner) {
+        if (!this.isDayResting()) {
+            return false;
+        }
+
+        if (this.isStaying() || this.isNightTime() || !this.onGround()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || this.distanceToSqr(owner) > 64.0D) {
+            this.stopDayRest();
+            return false;
+        }
+
+        this.getNavigation().stop();
+        this.getLookControl().setLookAt(owner, 20.0F, 15.0F);
+        this.dayRestTicks -= 10;
+        if (this.dayRestTicks <= 0) {
+            this.stopDayRest();
+            this.setMood(this.getBond() >= 50 ? MOOD_HAPPY : MOOD_CALM);
+            return false;
+        }
+        return true;
+    }
+
+    public void stopDayRest() {
+        if (this.isDayResting()) {
+            this.entityData.set(DATA_DAY_RESTING, false);
+        }
+        this.dayRestTicks = 0;
     }
 
     public boolean isGrooming() {

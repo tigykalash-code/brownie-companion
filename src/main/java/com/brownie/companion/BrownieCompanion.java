@@ -462,6 +462,10 @@ public final class BrownieCompanion implements ModInitializer {
                 continue;
             }
 
+            if (brownie.tickDayRest(player) || brownie.tryStartDayRest(player)) {
+                continue;
+            }
+
             double stopDistanceSquared = brownie.getBond() >= 75 ? 9.0D : 16.0D;
             double followSpeed = brownie.getBond() >= 50 ? 1.15D : 1.1D;
 
