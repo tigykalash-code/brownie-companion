@@ -57,14 +57,6 @@ public final class BrownieControlMenu extends ChestMenu {
         return stack;
     }
 
-    @Override
-    public void broadcastChanges() {
-        if (!brownie.isRemoved()) {
-            refreshPanel();
-        }
-        super.broadcastChanges();
-    }
-
     private void refreshPanel() {
         // Action row.
         panel.setItem(0, named(brownie.isStaying() ? Items.OAK_DOOR : Items.LEAD,

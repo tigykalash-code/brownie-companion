@@ -74,7 +74,7 @@ public final class BrownieEntity extends Horse {
             return;
         }
 
-        long timeOfDay = Math.floorMod(this.level().getDayTime(), 24000L);
+        long timeOfDay = Math.floorMod(this.level().getDefaultClockTime(), 24000L);
         if (timeOfDay >= 13000L && timeOfDay < 23000L) {
             this.setMood(MOOD_SLEEPY);
             return;
