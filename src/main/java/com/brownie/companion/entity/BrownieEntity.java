@@ -20,14 +20,18 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 /**
- * Brownie's entity-owned storage, persistent identity and synchronized appearance/personality.
+ * Brownie's entity-owned storage, persistent identity and synchronized personality/bond.
  */
 public final class BrownieEntity extends Horse {
     private static final int STORAGE_SIZE = 9;
     private static final String LEGACY_STAY_TAG = "brownie_mode_stay";
+    public static final int MAX_BOND = 100;
+
     private static final EntityDataAccessor<Integer> DATA_COAT_STYLE =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_MOOD =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_BOND =
             SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
 
     public static final int MOOD_CALM = 0;
@@ -57,6 +61,7 @@ public final class BrownieEntity extends Horse {
         super.defineSynchedData(builder);
         builder.define(DATA_COAT_STYLE, 0);
         builder.define(DATA_MOOD, MOOD_CALM);
+        builder.define(DATA_BOND, 0);
     }
 
     public void setOwner(UUID ownerUuid) {
@@ -109,6 +114,26 @@ public final class BrownieEntity extends Horse {
         this.entityData.set(DATA_MOOD, Math.max(MOOD_CALM, Math.min(MOOD_SLEEPY, mood)));
     }
 
+    public int getBond() {
+        return this.entityData.get(DATA_BOND);
+    }
+
+    public void setBond(int bond) {
+        this.entityData.set(DATA_BOND, Math.max(0, Math.min(MAX_BOND, bond)));
+    }
+
+    /** Adds bond points and returns the actual amount gained after applying the cap. */
+    public int increaseBond(int amount) {
+        int before = this.getBond();
+        this.setBond(before + Math.max(0, amount));
+        return this.getBond() - before;
+    }
+
+    /** Four relationship stages: acquaintance, pal, friend and best friend. */
+    public int getBondStage() {
+        return Math.min(3, this.getBond() / 25);
+    }
+
     public SimpleContainer getStorage() {
         return this.storage;
     }
@@ -136,6 +161,7 @@ public final class BrownieEntity extends Horse {
         output.putBoolean("BrownieStaying", this.staying);
         output.putInt("BrownieCoatStyle", this.getCoatStyle());
         output.putInt("BrownieMood", this.getMood());
+        output.putInt("BrownieBond", this.getBond());
         ContainerHelper.saveAllItems(output.child("BrownieStorage"), this.storage.getItems(), true);
     }
 
@@ -156,6 +182,7 @@ public final class BrownieEntity extends Horse {
         this.setStaying(input.getBooleanOr("BrownieStaying", this.entityTags().contains(LEGACY_STAY_TAG)));
         this.setCoatStyle(input.getIntOr("BrownieCoatStyle", 0));
         this.setMood(input.getIntOr("BrownieMood", MOOD_CALM));
+        this.setBond(input.getIntOr("BrownieBond", 0));
         this.storage.clearContent();
         ContainerHelper.loadAllItems(input.childOrEmpty("BrownieStorage"), this.storage.getItems());
     }
