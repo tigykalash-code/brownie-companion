@@ -1,5 +1,8 @@
 package com.brownie.companion.entity;
 
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
@@ -17,14 +20,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 /**
- * Brownie's dedicated entity.
- *
- * The companion bag and owner/follow state are written into the entity's save
- * data, so they survive chunk unloads and world restarts.
+ * Brownie's entity-owned storage, persistent identity and synchronized coat.
  */
 public final class BrownieEntity extends Horse {
     private static final int STORAGE_SIZE = 9;
     private static final String LEGACY_STAY_TAG = "brownie_mode_stay";
+    private static final EntityDataAccessor<Integer> DATA_COAT_STYLE =
+            SynchedEntityData.defineId(BrownieEntity.class, EntityDataSerializers.INT);
 
     private UUID ownerUuid;
     private boolean staying;
@@ -43,6 +45,12 @@ public final class BrownieEntity extends Horse {
         };
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_COAT_STYLE, 0);
+    }
+
     public void setOwner(UUID ownerUuid) {
         this.ownerUuid = ownerUuid;
     }
@@ -51,7 +59,6 @@ public final class BrownieEntity extends Horse {
         if (this.ownerUuid != null) {
             return this.ownerUuid.equals(player.getUUID());
         }
-        // Compatibility for Brownie entities created by earlier prototype builds.
         return player.getUUID().toString().equals(extractOwnerFromTags());
     }
 
@@ -76,6 +83,14 @@ public final class BrownieEntity extends Horse {
         } else {
             this.removeTag(LEGACY_STAY_TAG);
         }
+    }
+
+    public int getCoatStyle() {
+        return this.entityData.get(DATA_COAT_STYLE);
+    }
+
+    public void setCoatStyle(int style) {
+        this.entityData.set(DATA_COAT_STYLE, Math.max(0, Math.min(2, style)));
     }
 
     public SimpleContainer getStorage() {
@@ -103,6 +118,7 @@ public final class BrownieEntity extends Horse {
             output.putString("BrownieOwner", this.ownerUuid.toString());
         }
         output.putBoolean("BrownieStaying", this.staying);
+        output.putInt("BrownieCoatStyle", this.getCoatStyle());
         ContainerHelper.saveAllItems(output.child("BrownieStorage"), this.storage.getItems(), true);
     }
 
@@ -120,8 +136,8 @@ public final class BrownieEntity extends Horse {
             }
         }
 
-        this.staying = input.getBooleanOr("BrownieStaying", this.entityTags().contains(LEGACY_STAY_TAG));
-        this.setNoAi(this.staying);
+        this.setStaying(input.getBooleanOr("BrownieStaying", this.entityTags().contains(LEGACY_STAY_TAG)));
+        this.setCoatStyle(input.getIntOr("BrownieCoatStyle", 0));
         this.storage.clearContent();
         ContainerHelper.loadAllItems(input.childOrEmpty("BrownieStorage"), this.storage.getItems());
     }

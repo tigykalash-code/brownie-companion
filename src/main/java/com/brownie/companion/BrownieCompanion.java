@@ -28,8 +28,7 @@ import java.util.Optional;
 /**
  * Brownie Companion entry point.
  *
- * Brownie has a dedicated entity type and a persistent nine-slot companion bag.
- * Its visual model is still a temporary vanilla horse renderer.
+ * Brownie now has its own cuboid model, three coat textures and persistent bag.
  */
 public final class BrownieCompanion implements ModInitializer {
     public static final String MOD_ID = "brownie";
@@ -47,7 +46,6 @@ public final class BrownieCompanion implements ModInitializer {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.getPlayer();
-            // Run after the player has been fully added to the server world.
             server.execute(() -> spawnForFirstJoin(player));
         });
 
@@ -61,7 +59,6 @@ public final class BrownieCompanion implements ModInitializer {
                 return InteractionResult.PASS;
             }
 
-            // SUCCESS on the client sends the interaction to the server.
             if (world.isClientSide()) {
                 return InteractionResult.SUCCESS;
             }
@@ -89,7 +86,6 @@ public final class BrownieCompanion implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(BrownieCompanion::tickCompanions);
-
         LOGGER.info("Brownie Companion initialized.");
     }
 
@@ -102,7 +98,7 @@ public final class BrownieCompanion implements ModInitializer {
         BrownieEntity brownie = BrownieEntities.BROWNIE.create(level, EntitySpawnReason.TRIGGERED);
 
         if (brownie == null) {
-            LOGGER.warn("Could not create Brownie's prototype for {}", player.getGameProfile().name());
+            LOGGER.warn("Could not create Brownie for {}", player.getGameProfile().name());
             return;
         }
 
@@ -115,6 +111,7 @@ public final class BrownieCompanion implements ModInitializer {
         brownie.addTag(ownerTag(player));
         brownie.setOwner(player.getUUID());
         brownie.setStaying(false);
+        brownie.setCoatStyle(0);
 
         if (level.addFreshEntity(brownie)) {
             player.addTag(FIRST_SPAWN_TAG);
@@ -138,8 +135,34 @@ public final class BrownieCompanion implements ModInitializer {
                 .executes(context -> callBrownie(context.getSource())));
         brownieCommand.then(Commands.literal("bag")
                 .executes(context -> openBag(context.getSource())));
+        brownieCommand.then(Commands.literal("coat")
+                .then(Commands.literal("default")
+                        .executes(context -> setCoatStyle(context.getSource(), 0)))
+                .then(Commands.literal("winter")
+                        .executes(context -> setCoatStyle(context.getSource(), 1)))
+                .then(Commands.literal("autumn")
+                        .executes(context -> setCoatStyle(context.getSource(), 2))));
 
         dispatcher.register(brownieCommand);
+    }
+
+    private static int setCoatStyle(CommandSourceStack source, int style) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<BrownieEntity> companion = findCompanion(player);
+
+        if (companion.isEmpty()) {
+            source.sendFailure(Component.translatable("message.brownie.not_found"));
+            return 0;
+        }
+
+        companion.get().setCoatStyle(style);
+        String key = switch (style) {
+            case 1 -> "message.brownie.coat.winter";
+            case 2 -> "message.brownie.coat.autumn";
+            default -> "message.brownie.coat.default";
+        };
+        source.sendSuccess(() -> Component.translatable(key), false);
+        return 1;
     }
 
     private static int setStayMode(CommandSourceStack source, boolean stay) throws CommandSyntaxException {

@@ -11,5 +11,8 @@
   "message.brownie.status.stay": "Сейчас Брауни остаётся на месте.",
   "message.brownie.call": "Брауни пришёл к тебе.",
   "message.brownie.call_blocked": "Рядом нет свободного места, куда можно позвать Брауни.",
+  "message.brownie.coat.default": "Брауни снова носит обычную расцветку.",
+  "message.brownie.coat.winter": "Брауни надел зимнюю расцветку.",
+  "message.brownie.coat.autumn": "Брауни надел осеннюю расцветку.",
   "entity.brownie.brownie": "Брауни"
 }
