@@ -1,7 +1,7 @@
 {
   "entity.brownie.companion": "Brownie",
   "container.brownie.storage": "Brownie — Controls & Bag",
-  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the bag, Shift+right-click to switch modes. Offer apples, carrots, wheat, sugar or golden carrots as treats.",
+  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the bag, Shift+right-click to switch modes. Offer favorite treats and remember to groom Brownie with a brush.",
   "message.brownie.not_found": "Brownie was not found nearby. Move closer and try again.",
   "message.brownie.not_owner": "Brownie only responds to their owner.",
   "message.brownie.bag_too_far": "Move closer to Brownie to open the bag.",
@@ -70,6 +70,5 @@
   "menu.brownie.close.hint": "Press Esc to close this menu.",
   "menu.brownie.cleanliness_value": "Cleanliness: %1$s/100 — brush to groom",
   "message.brownie.groomed": "You gently brush Brownie. Cleanliness: %1$s/100. Your bond has grown a little.",
-  "message.brownie.clean.max": "Brownie is already clean and well-groomed!",
-  "message.brownie.first_spawn": "Brownie appeared nearby! Right-click to open the bag, Shift+right-click to switch modes. Offer favorite treats and remember to groom Brownie with a brush."
+  "message.brownie.clean.max": "Brownie is already clean and well-groomed!"
 }
