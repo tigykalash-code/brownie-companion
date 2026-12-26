@@ -64,6 +64,7 @@ public final class BrownieCompanion implements ModInitializer {
 
             if (world.isClientSide()) {
                 return heldItem.isEmpty() || treatValue > 0 || heldItem.is(Items.BRUSH)
+                        || heldItem.is(Items.SLIME_BALL)
                         ? InteractionResult.SUCCESS
                         : InteractionResult.PASS;
             }
@@ -73,7 +74,8 @@ public final class BrownieCompanion implements ModInitializer {
             }
 
             if (!brownie.isOwnedBy(serverPlayer)) {
-                if (heldItem.isEmpty() || treatValue > 0 || heldItem.is(Items.BRUSH)) {
+                if (heldItem.isEmpty() || treatValue > 0 || heldItem.is(Items.BRUSH)
+                        || heldItem.is(Items.SLIME_BALL)) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.brownie.not_owner"));
                     return InteractionResult.SUCCESS;
                 }
@@ -82,6 +84,13 @@ public final class BrownieCompanion implements ModInitializer {
 
             if (heldItem.is(Items.BRUSH)) {
                 groomBrownie(serverPlayer, brownie);
+                return InteractionResult.SUCCESS;
+            }
+
+            if (heldItem.is(Items.SLIME_BALL)) {
+                serverPlayer.sendSystemMessage(Component.translatable(
+                        brownie.startFetchGame(serverPlayer)
+                                ? "message.brownie.play.started" : "message.brownie.play.unavailable"));
                 return InteractionResult.SUCCESS;
             }
 
@@ -431,6 +440,10 @@ public final class BrownieCompanion implements ModInitializer {
 
             if (brownie.isGrooming()) {
                 brownie.getNavigation().stop();
+                continue;
+            }
+
+            if (brownie.tickFetchGame(player)) {
                 continue;
             }
 

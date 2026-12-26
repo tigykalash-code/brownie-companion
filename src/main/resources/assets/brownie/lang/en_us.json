@@ -103,5 +103,11 @@
   "message.brownie.habitat.favorite": "Brownie's favorite landscape: %1$s. He is more likely to explore, rest and watch nature here.",
   "message.brownie.habitat.learning": "Brownie is still getting to know this landscape: %1$s. Spend a little more time here together.",
   "menu.brownie.habitat.favorite": "Favorite landscape: %1$s",
-  "menu.brownie.habitat.learning": "Learning this landscape: %1$s"
+  "menu.brownie.habitat.learning": "Learning this landscape: %1$s",
+  "menu.brownie.play.fetch": "Play fetch with Brownie",
+  "message.brownie.play.started": "Brownie happily ran after the ball! He will bring it back.",
+  "message.brownie.play.unavailable": "Brownie cannot play right now. Come closer, wait for clear weather and try again later.",
+  "message.brownie.play.cancelled": "The fetch game was interrupted. Let's try again another time!",
+  "message.brownie.play.completed": "Brownie brought the ball back! You had a lovely game. Bond: %1$s/100.",
+  "menu.brownie.habit.fetch": "Brownie is fetching the ball and returning to the owner"
 }

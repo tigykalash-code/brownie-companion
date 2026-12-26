@@ -11,6 +11,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.brownie.companion.menu.BrownieControlMenu;
@@ -112,6 +113,13 @@ public final class BrownieEntity extends Horse {
     private int habitatExposureTicks;
     private int currentHabitat = HABITAT_OPEN_FIELDS;
     private int nextHabitatSampleTick;
+    private static final int FETCH_IDLE = 0;
+    private static final int FETCH_SEEK_BALL = 1;
+    private static final int FETCH_RETURN = 2;
+    private int fetchPhase = FETCH_IDLE;
+    private int fetchTicksRemaining;
+    private int nextFetchGameTick;
+    private ItemEntity fetchBall;
 
     public BrownieEntity(EntityType<? extends Horse> type, Level level) {
         super(type, level);
@@ -275,6 +283,7 @@ public final class BrownieEntity extends Horse {
             this.stopPlantObservation();
             this.stopSeekingShelter();
             this.stopDayRest();
+            this.cancelFetchGame();
             this.setPlayful(false);
             this.addTag(LEGACY_STAY_TAG);
         } else {
@@ -756,6 +765,98 @@ public final class BrownieEntity extends Horse {
         this.getNavigation().stop();
         this.getLookControl().setLookAt(owner, 30.0F, 20.0F);
         return true;
+    }
+
+    /** Starts a small fetch game. The slime ball is a temporary world item, not consumed from the owner. */
+    public boolean startFetchGame(Player owner) {
+        if (this.fetchPhase != FETCH_IDLE || this.isStaying() || this.isNightTime()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || this.isGrooming() || this.isSeekingShelter() || this.isDayResting()
+                || this.isExploring() || this.isObservingPlants()
+                || this.distanceToSqr(owner) > 64.0D
+                || this.tickCount < this.nextFetchGameTick
+                || !(this.level() instanceof net.minecraft.server.level.ServerLevel)) {
+            return false;
+        }
+
+        double angle = this.getRandom().nextDouble() * Math.PI * 2.0D;
+        double ballX = this.getX() + Math.cos(angle) * 3.5D;
+        double ballZ = this.getZ() + Math.sin(angle) * 3.5D;
+        ItemEntity ball = new ItemEntity(this.level(), ballX, this.getY() + 0.45D,
+                ballZ, new ItemStack(Items.SLIME_BALL));
+        ball.setPickUpDelay(600);
+        if (!this.level().addFreshEntity(ball)) {
+            return false;
+        }
+
+        this.fetchBall = ball;
+        this.fetchPhase = FETCH_SEEK_BALL;
+        this.fetchTicksRemaining = 60;
+        this.nextFetchGameTick = this.tickCount + 1200;
+        this.setPlayful(true);
+        this.setMood(MOOD_CURIOUS);
+        this.getNavigation().moveTo(ball, 1.05D);
+        return true;
+    }
+
+    public boolean isPlayingFetch() {
+        return this.fetchPhase != FETCH_IDLE;
+    }
+
+    /** Advances the fetch game from the server-side companion manager. */
+    public boolean tickFetchGame(Player owner) {
+        if (!this.isPlayingFetch()) {
+            return false;
+        }
+        if (this.isStaying() || this.isNightTime()
+                || this.getWeatherReaction() != WEATHER_CLEAR
+                || owner.level() != this.level() || this.distanceToSqr(owner) > 256.0D
+                || --this.fetchTicksRemaining <= 0) {
+            this.cancelFetchGame();
+            owner.sendSystemMessage(Component.translatable("message.brownie.play.cancelled"));
+            return false;
+        }
+
+        if (this.fetchPhase == FETCH_SEEK_BALL) {
+            if (this.fetchBall == null || this.fetchBall.isRemoved()) {
+                this.cancelFetchGame();
+                return false;
+            }
+            if (this.distanceToSqr(this.fetchBall) <= 2.25D) {
+                this.fetchBall.discard();
+                this.fetchBall = null;
+                this.fetchPhase = FETCH_RETURN;
+                this.setMood(MOOD_HAPPY);
+                this.getNavigation().moveTo(owner, 1.15D);
+            } else if (this.getNavigation().isDone()) {
+                this.getNavigation().moveTo(this.fetchBall, 1.05D);
+            }
+            return true;
+        }
+
+        if (this.distanceToSqr(owner) <= 9.0D) {
+            this.cancelFetchGame();
+            this.increaseBond(2);
+            this.setMood(MOOD_HAPPY);
+            owner.sendSystemMessage(Component.translatable("message.brownie.play.completed",
+                    this.getBond()));
+            return false;
+        }
+        if (this.getNavigation().isDone() || this.tickCount % 20 == 0) {
+            this.getNavigation().moveTo(owner, 1.15D);
+        }
+        return true;
+    }
+
+    public void cancelFetchGame() {
+        if (this.fetchBall != null && !this.fetchBall.isRemoved()) {
+            this.fetchBall.discard();
+        }
+        this.fetchBall = null;
+        this.fetchPhase = FETCH_IDLE;
+        this.fetchTicksRemaining = 0;
+        this.setPlayful(false);
+        this.getNavigation().stop();
     }
 
     public boolean isPlayful() {

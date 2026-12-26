@@ -81,7 +81,7 @@ public final class BrownieControlMenu extends ChestMenu {
                 Component.translatable("message.brownie.bond.stage." + brownie.getBondStage()))));
         panel.setItem(6, named(personalityItem(), Component.translatable(
                 "menu.brownie.personality_value", Component.translatable(brownie.getPersonalityNameKey()))));
-        panel.setItem(7, named(Items.BOOK, "menu.brownie.favorite.button"));
+        panel.setItem(7, named(Items.SLIME_BALL, "menu.brownie.play.fetch"));
         panel.setItem(8, named(Items.BARRIER, "menu.brownie.close"));
 
         // Row 2 — bond meter.
@@ -188,6 +188,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private Item habitItem() {
+        if (brownie.isPlayingFetch()) return Items.SLIME_BALL;
         if (brownie.isDayResting()) return Items.BED.red();
         if (brownie.isSeekingShelter()) return Items.OAK_LEAVES;
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return Items.BELL;
@@ -216,6 +217,7 @@ public final class BrownieControlMenu extends ChestMenu {
     }
 
     private String habitKey() {
+        if (brownie.isPlayingFetch()) return "menu.brownie.habit.fetch";
         if (brownie.isDayResting()) return "menu.brownie.habit.day_rest";
         if (brownie.isSeekingShelter()) return "menu.brownie.habit.shelter";
         if (brownie.getWeatherReaction() == BrownieEntity.WEATHER_THUNDER) return "menu.brownie.habit.thunder";
@@ -261,7 +263,13 @@ public final class BrownieControlMenu extends ChestMenu {
                         "message.brownie.bond.current", brownie.getBond(),
                         Component.translatable("message.brownie.bond.stage." + brownie.getBondStage())));
                 case 6 -> player.sendSystemMessage(Component.translatable(brownie.getPersonalityDescriptionKey()));
-                case 7 -> player.sendSystemMessage(Component.translatable(favoriteTreatKey() + ".hint"));
+                case 7 -> {
+                    if (brownie.startFetchGame(player)) {
+                        player.sendSystemMessage(Component.translatable("message.brownie.play.started"));
+                    } else {
+                        player.sendSystemMessage(Component.translatable("message.brownie.play.unavailable"));
+                    }
+                }
                 case 22 -> player.sendSystemMessage(brownie.hasFavoriteHabitat()
                         ? Component.translatable("message.brownie.habitat.favorite",
                                 Component.translatable(brownie.getFavoriteHabitatNameKey()))

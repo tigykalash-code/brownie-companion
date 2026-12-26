@@ -103,5 +103,11 @@
   "message.brownie.habitat.favorite": "Любимая местность Брауни: %1$s. Здесь он охотнее исследует окрестности, отдыхает и рассматривает природу.",
   "message.brownie.habitat.learning": "Брауни пока изучает местность: %1$s. Проведите здесь вместе ещё немного времени.",
   "menu.brownie.habitat.favorite": "Любимая местность: %1$s",
-  "menu.brownie.habitat.learning": "Изучает местность: %1$s"
+  "menu.brownie.habitat.learning": "Изучает местность: %1$s",
+  "menu.brownie.play.fetch": "Поиграть с мячиком",
+  "message.brownie.play.started": "Брауни радостно бросился за мячиком! Он принесёт его обратно.",
+  "message.brownie.play.unavailable": "Сейчас Брауни не может играть. Подойди ближе, дождись хорошей погоды и попробуй позже.",
+  "message.brownie.play.cancelled": "Игра с мячиком прервалась. Попробуем ещё раз позже!",
+  "message.brownie.play.completed": "Брауни принёс мячик обратно! Вы отлично поиграли. Привязанность: %1$s/100.",
+  "menu.brownie.habit.fetch": "Брауни играет с мячиком и возвращается к хозяину"
 }
