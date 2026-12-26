@@ -4,11 +4,18 @@
   "version": "${version}",
   "name": "Brownie Companion",
   "description": "A friendly pony companion for Minecraft.",
-  "authors": ["tigykalash-code"],
+  "authors": [
+    "tigykalash-code"
+  ],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.brownie.companion.BrownieCompanion"]
+    "main": [
+      "com.brownie.companion.BrownieCompanion"
+    ],
+    "client": [
+      "com.brownie.companion.BrownieCompanionClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.19.5",
